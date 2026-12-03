@@ -423,6 +423,23 @@ export default function Home() {
           style={{ y: heroTextY, opacity: heroTextOpacity }}
           className="hx-container flex-1 flex flex-col justify-center relative text-white"
         >
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.7 }}
+            className="mb-5 md:mb-6 inline-flex items-center gap-3 self-start rounded-full border border-white/25 bg-white/10 backdrop-blur-md pl-2 pr-4 sm:pr-5 py-1.5"
+          >
+            <span
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-[var(--accent)] text-black font-display font-bold text-sm sm:text-base"
+              aria-hidden="true"
+            >
+              S
+            </span>
+            <span className="font-display font-semibold text-base sm:text-lg md:text-xl tracking-wide text-white">
+              Sudha House
+            </span>
+          </motion.div>
+
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -506,7 +523,7 @@ export default function Home() {
           <div className="border-t border-white/20 pt-4 flex justify-between items-center gap-3 text-[10px] sm:text-xs font-mono uppercase tracking-widest text-white/60">
             <span>Scroll ↓</span>
             <span className="hidden sm:inline">Weddings · Catering · Events</span>
-            <span>© SK</span>
+            <span>© Sudha House</span>
           </div>
         </div>
       </section>
