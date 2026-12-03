@@ -256,29 +256,6 @@ function FaqItem({ item, open, onToggle, index }) {
   );
 }
 
-/** Animated word-by-word headline line; each word can carry its own colour class. */
-function HeroLine({ words, delay = 0, className = "" }) {
-  return (
-    <span className={`block ${className}`}>
-      {words.map((w, i) => (
-        <span
-          key={i}
-          className="inline-block overflow-hidden align-bottom pb-[0.1em] mr-[0.25em]"
-        >
-          <motion.span
-            className={`inline-block ${w.c || ""}`}
-            initial={{ y: "110%" }}
-            animate={{ y: 0 }}
-            transition={{ delay: delay + i * 0.1, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {w.t}
-          </motion.span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function BackToTop() {
   const [show, setShow] = useState(false);
 
@@ -412,20 +389,6 @@ export default function Home() {
           background: rgba(255,255,255,.08); backdrop-filter: blur(6px);
           font-size: .8rem; color: #fff;
         }
-        .hx-grad-a, .hx-grad-b, .hx-grad-c {
-          background-size: 250% 100%;
-          -webkit-background-clip: text; background-clip: text;
-          color: transparent; -webkit-text-fill-color: transparent;
-          animation: hxShift 6s linear infinite;
-          padding-right: .06em;
-        }
-        .hx-grad-a { background-image: linear-gradient(100deg,#ffd166,#ff7a59,#ff3d81,#ffd166); }
-        .hx-grad-b { background-image: linear-gradient(100deg,#7cf2d1,#4cc9f0,#b388ff,#ff6ec7,#7cf2d1); }
-        .hx-grad-c { background-image: linear-gradient(100deg,#fff176,#ffb74d,#ff8a65,#fff176); }
-        @keyframes hxShift { to { background-position: 250% 0; } }
-        @media (prefers-reduced-motion: reduce) {
-          .hx-grad-a, .hx-grad-b, .hx-grad-c { animation: none; }
-        }
         @media (hover: none) { [data-cursor] { cursor: auto; } }
         @media (prefers-reduced-motion: reduce) {
           .hx-marquee-wrap * { animation-play-state: paused !important; }
@@ -486,25 +449,22 @@ export default function Home() {
             <Ta>வணக்கம் 🙏</Ta> · Namma Trichy, India — Since 1993
           </motion.p>
 
-          <h1 className="hx-title text-white max-w-[1400px]">
-            <HeroLine
+          <div className="max-w-[1400px]">
+            <SplitText
+              text="We craft celebrations"
+              as="h1"
+              className="hx-title text-white"
               delay={0.4}
-              words={[
-                { t: "We" },
-                { t: "craft" },
-                { t: "celebrations", c: "hx-grad-a font-bold" },
-              ]}
+              stagger={0.06}
             />
-            <HeroLine
-              delay={0.8}
-              className="italic font-light"
-              words={[
-                { t: "that" },
-                { t: "people" },
-                { t: "remember", c: "hx-grad-b font-semibold" },
-              ]}
+            <SplitText
+              text="that people remember"
+              as="h1"
+              className="hx-title text-white italic font-light"
+              delay={0.7}
+              stagger={0.06}
             />
-          </h1>
+          </div>
 
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -513,13 +473,11 @@ export default function Home() {
             className="mt-6 md:mt-8 flex flex-wrap gap-2 sm:gap-3"
           >
             <span className="hx-chip">
-              <Ta className="hx-grad-a font-semibold">கொண்டாட்டம் வேற லெவல்</Ta> 🔥
+              <Ta>கொண்டாட்டம் வேற லெவல்</Ta> 🔥
             </span>
+            <span className="hx-chip">Semma Vibe ✨</span>
             <span className="hx-chip">
-              <span className="hx-grad-b font-semibold">Semma Vibe</span> ✨
-            </span>
-            <span className="hx-chip">
-              <Ta className="hx-grad-c font-semibold">திருமணம் · விருந்து · விழா</Ta>
+              <Ta>திருமணம் · விருந்து · விழா</Ta>
             </span>
           </motion.div>
 
@@ -529,13 +487,9 @@ export default function Home() {
             transition={{ delay: 1.1, duration: 0.8 }}
             className="mt-5 md:mt-6 max-w-xl text-sm sm:text-base md:text-lg text-white/75 leading-relaxed"
           >
-            <span className="hx-grad-c font-semibold">Weddings</span>,{" "}
-            <span className="hx-grad-c font-semibold">catering</span>,{" "}
-            <span className="hx-grad-c font-semibold">corporate</span> and family
-            celebrations — planned and delivered end-to-end by{" "}
-            <span className="hx-grad-a font-semibold">Namma Trichy's most trusted</span>{" "}
-            event team.{" "}
-            <span className="hx-grad-b font-semibold">Ungal function, engal bodhai!</span>
+            Weddings, catering, corporate and family celebrations — planned and
+            delivered end-to-end by Namma Trichy's most trusted event team.
+            Ungal function, engal bodhai!
           </motion.p>
 
           <motion.div
