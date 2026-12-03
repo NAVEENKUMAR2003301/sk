@@ -15,67 +15,94 @@ import WhatsAppFloat from "../../components/WhatsAppFloat";
 import api from "../../api/axios";
 
 /* ------------------------------------------------------------------ */
-/* DATA                                                                */
+/* DATA  (English + தமிழ் + trendy Tanglish)                           */
 /* ------------------------------------------------------------------ */
 
 const services = [
-  { id: "01", title: "Wedding Planning", desc: "Full-service planning, décor & coordination for your big day." },
-  { id: "02", title: "Catering", desc: "South & North Indian, veg & non-veg multi-cuisine experiences." },
-  { id: "03", title: "Corporate Events", desc: "Launches, meets, awards — executed flawlessly for your brand." },
-  { id: "04", title: "Birthday & Family", desc: "Themed celebrations for every milestone and family gathering." },
+  {
+    id: "01",
+    title: "Wedding Planning",
+    ta: "திருமண ஏற்பாடுகள்",
+    desc: "Full-service planning, décor & coordination for your big day. Mudhal muhurtham mudhal mokka varai — we've got you.",
+  },
+  {
+    id: "02",
+    title: "Catering",
+    ta: "விருந்து & சமையல்",
+    desc: "South & North Indian, veg & non-veg multi-cuisine experiences. Saapadu semma ah irukkum!",
+  },
+  {
+    id: "03",
+    title: "Corporate Events",
+    ta: "கார்ப்பரேட் நிகழ்வுகள்",
+    desc: "Launches, meets, awards — executed flawlessly for your brand. Full-on professional, vera level.",
+  },
+  {
+    id: "04",
+    title: "Birthday & Family",
+    ta: "பிறந்தநாள் & குடும்பம்",
+    desc: "Themed celebrations for every milestone and family gathering. Ellarum kalandhukittu kondaadunga!",
+  },
 ];
 
 const SHOWCASE = [
   {
     img: "https://images.unsplash.com/photo-1519741497674-611481863552?w=1400&q=80",
     title: "Wedding Ceremonies",
+    ta: "திருமண விழாக்கள்",
     category: "Wedding",
     year: "2024",
   },
   {
     img: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1400&q=80",
     title: "Stage & Floral Design",
+    ta: "மேடை & மலர் அலங்காரம்",
     category: "Décor",
     year: "2024",
   },
   {
     img: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=1400&q=80",
     title: "Birthday Celebrations",
+    ta: "பிறந்தநாள் கொண்டாட்டம்",
     category: "Birthday",
     year: "2023",
   },
 ];
 
 const STATS = [
-  { value: 25, suffix: "+", label: "Years of experience" },
-  { value: 3000, suffix: "+", label: "Events delivered" },
-  { value: 500, suffix: "+", label: "Weddings hosted" },
-  { value: 100, suffix: "%", label: "Client commitment" },
+  { value: 25, suffix: "+", label: "Years of experience", ta: "ஆண்டு அனுபவம்" },
+  { value: 3000, suffix: "+", label: "Events delivered", ta: "நிகழ்ச்சிகள்" },
+  { value: 500, suffix: "+", label: "Weddings hosted", ta: "திருமணங்கள்" },
+  { value: 100, suffix: "%", label: "Client commitment", ta: "நம்பிக்கை" },
 ];
 
 const PROCESS = [
-  { n: "01", title: "Discover", desc: "We listen to your vision, budget, guest list and dates." },
-  { n: "02", title: "Design", desc: "Concepts, décor, menus and a clear plan you can approve." },
-  { n: "03", title: "Deliver", desc: "A dedicated team handles every detail on the day." },
-  { n: "04", title: "Delight", desc: "You enjoy the celebration — we take care of the rest." },
+  { n: "01", title: "Discover", ta: "கேட்போம்", desc: "We listen to your vision, budget, guest list and dates. Neenga sollunga, naanga kekkarom." },
+  { n: "02", title: "Design", ta: "வடிவமைப்போம்", desc: "Concepts, décor, menus and a clear plan you can approve. Plan ready, vibe set." },
+  { n: "03", title: "Deliver", ta: "நடத்துவோம்", desc: "A dedicated team handles every detail on the day. Ungalukku tension illa." },
+  { n: "04", title: "Delight", ta: "கொண்டாடுவோம்", desc: "You enjoy the celebration — we take care of the rest. Full mass, full masala!" },
 ];
 
 const FAQS = [
   {
     q: "How early should we book for a wedding?",
-    a: "Ideally 4–6 months ahead, especially for peak muhurtham dates. We can often accommodate shorter timelines — just call us.",
+    ta: "கல்யாணத்துக்கு எவ்வளவு முன்னாடி புக் பண்ணனும்?",
+    a: "Ideally 4–6 months ahead, especially for peak muhurtham dates. We can often accommodate shorter timelines — just call us, we'll make it work.",
   },
   {
     q: "Do you provide both veg and non-veg catering?",
-    a: "Yes. We serve South & North Indian, veg and non-veg multi-cuisine menus, customised to your guest count and preferences.",
+    ta: "வெஜ், நான்-வெஜ் ரெண்டும் உண்டா?",
+    a: "Yes! South & North Indian, veg and non-veg multi-cuisine menus, customised to your guest count and preferences.",
   },
   {
     q: "Can you plan events outside Trichy?",
+    ta: "திருச்சிக்கு வெளியே நடத்துவீங்களா?",
     a: "Yes, we travel across Tamil Nadu. Share your venue and date and we'll confirm availability.",
   },
   {
     q: "Do you handle corporate events and small gatherings?",
-    a: "Absolutely — from product launches and award nights to birthdays and family functions.",
+    ta: "சின்ன நிகழ்ச்சிகளும் பண்ணுவீங்களா?",
+    a: "Absolutely — from product launches and award nights to birthdays and family functions. Periya function aanalum sari, chinna function aanalum sari.",
   },
 ];
 
@@ -88,7 +115,7 @@ const FALLBACK_IMG =
 /* HOOKS                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Returns true when viewport >= query width (SSR-safe). */
+/** Returns true when viewport >= px width. */
 function useMinWidth(px) {
   const query = `(min-width: ${px}px)`;
   const get = () =>
@@ -113,6 +140,15 @@ function useMinWidth(px) {
 /* ------------------------------------------------------------------ */
 /* SMALL LOCAL COMPONENTS                                              */
 /* ------------------------------------------------------------------ */
+
+/** Tamil text wrapper – applies a Tamil-capable font + good line-height. */
+function Ta({ children, className = "", style, as: Tag = "span" }) {
+  return (
+    <Tag lang="ta" className={`hx-ta ${className}`} style={style}>
+      {children}
+    </Tag>
+  );
+}
 
 function CountUp({ to, suffix = "", duration = 1.8 }) {
   const ref = useRef(null);
@@ -147,22 +183,13 @@ function CountUp({ to, suffix = "", duration = 1.8 }) {
 }
 
 function SafeImage({ src, alt, className }) {
-  return (
-    <ZoomImage
-      src={src || FALLBACK_IMG}
-      alt={alt}
-      className={className}
-    />
-  );
+  return <ZoomImage src={src || FALLBACK_IMG} alt={alt} className={className} />;
 }
 
 function SkeletonCard() {
   return (
     <div className="animate-pulse">
-      <div
-        className="aspect-[4/5] rounded-sm"
-        style={{ backgroundColor: "var(--bg-soft)" }}
-      />
+      <div className="aspect-[4/5] rounded-sm" style={{ backgroundColor: "var(--bg-soft)" }} />
       <div className="mt-6 h-5 w-2/3 rounded" style={{ backgroundColor: "var(--bg-soft)" }} />
       <div className="mt-3 h-3 w-1/3 rounded" style={{ backgroundColor: "var(--bg-soft)" }} />
     </div>
@@ -177,13 +204,21 @@ function FaqItem({ item, open, onToggle, index }) {
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`faq-panel-${index}`}
-        className="w-full flex items-center justify-between gap-6 py-6 md:py-8 text-left"
+        className="hx-tap w-full flex items-center justify-between gap-6 py-6 md:py-8 text-left"
       >
-        <span
-          className="font-display text-lg sm:text-xl md:text-2xl font-semibold"
-          style={{ color: "var(--fg)" }}
-        >
-          {item.q}
+        <span className="block">
+          <span
+            className="block font-display text-lg sm:text-xl md:text-2xl font-semibold"
+            style={{ color: "var(--fg)" }}
+          >
+            {item.q}
+          </span>
+          <Ta
+            className="block mt-1.5 text-sm md:text-base"
+            style={{ color: "var(--fg-muted)" }}
+          >
+            {item.ta}
+          </Ta>
         </span>
         <span
           className="shrink-0 w-9 h-9 md:w-11 md:h-11 rounded-full border flex items-center justify-center text-lg transition-transform duration-500"
@@ -298,8 +333,15 @@ export default function Home() {
 
   return (
     <>
-      {/* Page-scoped responsive helpers (does not touch global CSS) */}
+      {/* Page-scoped responsive + Tamil font helpers */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap');
+
+        .hx-ta {
+          font-family: 'Noto Sans Tamil', 'Latha', 'Nirmala UI', system-ui, sans-serif;
+          line-height: 1.5;
+          letter-spacing: 0;
+        }
         .hx-title {
           font-size: clamp(2.5rem, 9vw + 0.5rem, 9rem);
           line-height: 0.98;
@@ -313,12 +355,12 @@ export default function Home() {
         }
         .hx-heading {
           font-size: clamp(2rem, 6vw, 5rem);
-          line-height: 1.02;
+          line-height: 1.05;
           letter-spacing: -0.025em;
         }
         .hx-marquee {
           font-size: clamp(2.5rem, 9vw, 8rem);
-          line-height: 1;
+          line-height: 1.2;
           white-space: nowrap;
         }
         .hx-container {
@@ -340,6 +382,13 @@ export default function Home() {
         }
         .hx-hero-h { min-height: 100vh; min-height: 100svh; }
         .hx-tap { -webkit-tap-highlight-color: transparent; }
+        .hx-chip {
+          display: inline-flex; align-items: center; gap: .5rem;
+          padding: .4rem .9rem; border-radius: 9999px;
+          border: 1px solid rgba(255,255,255,.25);
+          background: rgba(255,255,255,.08); backdrop-filter: blur(6px);
+          font-size: .8rem; color: #fff;
+        }
         @media (hover: none) { [data-cursor] { cursor: auto; } }
         @media (prefers-reduced-motion: reduce) {
           .hx-marquee-wrap * { animation-play-state: paused !important; }
@@ -380,7 +429,7 @@ export default function Home() {
             transition={{ delay: 0.3 }}
             className="label mb-5 md:mb-6 !text-white/80"
           >
-            Trichy, India — Since 1993
+            <Ta>வணக்கம் 🙏</Ta> · Namma Trichy, India — Since 1993
           </motion.p>
 
           <div className="max-w-[1400px]">
@@ -400,21 +449,37 @@ export default function Home() {
             />
           </div>
 
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.0, duration: 0.8 }}
+            className="mt-6 md:mt-8 flex flex-wrap gap-2 sm:gap-3"
+          >
+            <span className="hx-chip">
+              <Ta>கொண்டாட்டம் வேற லெவல்</Ta> 🔥
+            </span>
+            <span className="hx-chip">Semma Vibe ✨</span>
+            <span className="hx-chip">
+              <Ta>திருமணம் · விருந்து · விழா</Ta>
+            </span>
+          </motion.div>
+
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.1, duration: 0.8 }}
-            className="mt-6 md:mt-8 max-w-xl text-sm sm:text-base md:text-lg text-white/75 leading-relaxed"
+            className="mt-5 md:mt-6 max-w-xl text-sm sm:text-base md:text-lg text-white/75 leading-relaxed"
           >
             Weddings, catering, corporate and family celebrations — planned and
-            delivered end-to-end by Trichy's trusted event team.
+            delivered end-to-end by Namma Trichy's most trusted event team.
+            Ungal function, engal bodhai!
           </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
-            className="hx-btn-row mt-8 md:mt-12 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4"
+            className="hx-btn-row mt-8 md:mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4"
           >
             <Magnetic>
               <Link
@@ -422,7 +487,7 @@ export default function Home() {
                 className="hx-btn bg-white text-black hover:bg-[var(--accent)] hover:text-black"
                 data-cursor="Go"
               >
-                Start Planning
+                Start Planning · <Ta>ஆரம்பிக்கலாமா?</Ta>
               </Link>
             </Magnetic>
             <Magnetic>
@@ -431,7 +496,7 @@ export default function Home() {
                 className="hx-btn border border-white/30 text-white hover:bg-white hover:text-black"
                 data-cursor="See"
               >
-                View Work
+                View Work · <Ta>பாருங்க</Ta>
               </Link>
             </Magnetic>
           </motion.div>
@@ -451,7 +516,7 @@ export default function Home() {
         <div className="hx-container">
           <Reveal>
             <p className="label mb-8 md:mb-12" style={{ color: "var(--fg-muted)" }}>
-              [ 01 ] About
+              [ 01 ] About · <Ta>எங்களைப் பற்றி</Ta>
             </p>
           </Reveal>
 
@@ -464,6 +529,15 @@ export default function Home() {
                 stagger={0.02}
                 style={{ color: "var(--fg)" }}
               />
+              <Reveal delay={0.3}>
+                <Ta
+                  as="p"
+                  className="mt-6 md:mt-8 text-lg sm:text-xl md:text-2xl max-w-2xl"
+                  style={{ color: "var(--fg-muted)" }}
+                >
+                  25 வருஷமா திருச்சியில் உங்க சந்தோஷத்தை கொண்டாட்டமா மாத்துறோம் — நம்பிக்கை, சுவை, அழகு எல்லாமே ஒரே இடத்துல.
+                </Ta>
+              </Reveal>
             </div>
 
             <div className="lg:col-span-4 flex lg:justify-end">
@@ -474,7 +548,9 @@ export default function Home() {
                   style={{ borderColor: "var(--border)", color: "var(--fg)" }}
                   data-cursor="Read"
                 >
-                  <span className="font-medium text-sm">Our Story</span>
+                  <span className="font-medium text-sm">
+                    Our Story · <Ta>நம்ம கதை</Ta>
+                  </span>
                   <span className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-soft)] group-hover:bg-[var(--bg)] group-hover:text-[var(--fg)] transition-colors">
                     →
                   </span>
@@ -510,6 +586,13 @@ export default function Home() {
                   >
                     {s.label}
                   </p>
+                  <Ta
+                    as="p"
+                    className="mt-1 text-sm"
+                    style={{ color: "var(--fg-muted)" }}
+                  >
+                    {s.ta}
+                  </Ta>
                 </div>
               </Reveal>
             ))}
@@ -519,7 +602,6 @@ export default function Home() {
 
       {/* ================= SERVICES ================= */}
       {isDesktop ? (
-        /* Desktop: horizontal scroll experience */
         <HorizontalScroll count={4}>
           {services.map((s) => (
             <div
@@ -536,11 +618,18 @@ export default function Home() {
 
               <div className="relative max-w-3xl z-10">
                 <p className="label mb-6" style={{ color: "var(--fg-muted)" }}>
-                  Service {s.id}
+                  Service {s.id} · <Ta>சேவை {s.id}</Ta>
                 </p>
-                <h3 className="hx-heading mb-8" style={{ color: "var(--fg)" }}>
+                <h3 className="hx-heading mb-3" style={{ color: "var(--fg)" }}>
                   {s.title}
                 </h3>
+                <Ta
+                  as="p"
+                  className="text-3xl mb-8 font-medium"
+                  style={{ color: "var(--accent, var(--fg))" }}
+                >
+                  {s.ta}
+                </Ta>
                 <p
                   className="text-2xl leading-relaxed max-w-xl"
                   style={{ color: "var(--fg-muted)" }}
@@ -553,7 +642,7 @@ export default function Home() {
                     className="link-underline text-sm font-medium"
                     style={{ color: "var(--fg)" }}
                   >
-                    Explore Service →
+                    Explore Service → <Ta>மேலும் பாருங்க</Ta>
                   </Link>
                 </div>
               </div>
@@ -561,7 +650,6 @@ export default function Home() {
           ))}
         </HorizontalScroll>
       ) : (
-        /* Tablet & mobile: clean stacked list (no scroll-jacking) */
         <section
           className="hx-section border-t"
           style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
@@ -569,7 +657,7 @@ export default function Home() {
           <div className="hx-container">
             <Reveal>
               <p className="label mb-10 md:mb-14" style={{ color: "var(--fg-muted)" }}>
-                What we do
+                What we do · <Ta>என்ன பண்றோம்</Ta>
               </p>
             </Reveal>
 
@@ -597,6 +685,13 @@ export default function Home() {
                     >
                       {s.title}
                     </h3>
+                    <Ta
+                      as="p"
+                      className="mt-2 text-lg md:text-xl font-medium"
+                      style={{ color: "var(--fg)", opacity: 0.8 }}
+                    >
+                      {s.ta}
+                    </Ta>
                     <p
                       className="mt-4 text-base md:text-lg leading-relaxed max-w-md"
                       style={{ color: "var(--fg-muted)" }}
@@ -626,7 +721,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 sm:gap-6 mb-8 md:mb-12">
             <Reveal>
               <p className="label" style={{ color: "var(--bg)", opacity: 0.6 }}>
-                [ 02 ] Selected Work
+                [ 02 ] Selected Work · <Ta>எங்க வேலை</Ta>
               </p>
             </Reveal>
             <Reveal delay={0.2}>
@@ -636,12 +731,11 @@ export default function Home() {
                 style={{ color: "var(--bg)" }}
                 data-cursor="See"
               >
-                View all projects →
+                View all projects → <Ta>எல்லாத்தையும் பாருங்க</Ta>
               </Link>
             </Reveal>
           </div>
 
-          {/* Category filter */}
           <div
             className="flex gap-2 overflow-x-auto pb-2 mb-10 md:mb-16 -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap"
             role="tablist"
@@ -694,6 +788,9 @@ export default function Home() {
                     <p className="font-display font-semibold text-xl md:text-2xl lg:text-3xl leading-tight">
                       {item.title}
                     </p>
+                    <Ta as="p" className="mt-1 text-base md:text-lg opacity-80">
+                      {item.ta}
+                    </Ta>
                     <p className="text-[11px] md:text-xs uppercase tracking-widest mt-2 font-mono opacity-60">
                       {item.category} — {item.year}
                     </p>
@@ -710,23 +807,33 @@ export default function Home() {
         <div className="hx-container">
           <Reveal>
             <p className="label mb-8 md:mb-12" style={{ color: "var(--fg-muted)" }}>
-              [ 03 ] How we work
+              [ 03 ] How we work · <Ta>எப்படி வேலை பண்றோம்</Ta>
             </p>
           </Reveal>
           <Reveal delay={0.1}>
             <h2
-              className="hx-heading max-w-3xl mb-12 md:mb-20 font-display"
+              className="hx-heading max-w-3xl mb-4 font-display"
               style={{ color: "var(--fg)" }}
             >
               From first call to the final toast.
             </h2>
+            <Ta
+              as="p"
+              className="mb-12 md:mb-20 text-xl md:text-2xl max-w-2xl"
+              style={{ color: "var(--fg-muted)" }}
+            >
+              முதல் போன் கால் முதல் கடைசி கைதட்டல் வரை — நாங்க இருக்கோம்!
+            </Ta>
           </Reveal>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "var(--border)" }}>
+          <div
+            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px"
+            style={{ backgroundColor: "var(--border)" }}
+          >
             {PROCESS.map((p, i) => (
               <Reveal key={p.n} delay={i * 0.08}>
                 <div
-                  className="h-full p-6 md:p-8 lg:p-10 min-h-[220px] md:min-h-[280px] flex flex-col justify-between"
+                  className="h-full p-6 md:p-8 lg:p-10 min-h-[240px] md:min-h-[300px] flex flex-col justify-between"
                   style={{ backgroundColor: "var(--bg)" }}
                 >
                   <span className="font-mono text-xs tracking-widest" style={{ color: "var(--fg-muted)" }}>
@@ -739,6 +846,13 @@ export default function Home() {
                     >
                       {p.title}
                     </h3>
+                    <Ta
+                      as="p"
+                      className="mt-1 text-lg font-medium"
+                      style={{ color: "var(--fg)", opacity: 0.8 }}
+                    >
+                      {p.ta}
+                    </Ta>
                     <p
                       className="mt-3 text-sm md:text-base leading-relaxed"
                       style={{ color: "var(--fg-muted)" }}
@@ -760,7 +874,7 @@ export default function Home() {
       >
         <Marquee className="hx-marquee">
           <span className="font-display font-bold" style={{ color: "var(--fg)", opacity: 0.1 }}>
-            Weddings · Catering · Corporate · Celebrations ·
+            Weddings · <Ta>திருமணம்</Ta> · Catering · <Ta>விருந்து</Ta> · Corporate · <Ta>நிகழ்வுகள்</Ta> · Celebrations · <Ta>கொண்டாட்டம்</Ta> ·{" "}
           </span>
         </Marquee>
       </section>
@@ -774,8 +888,13 @@ export default function Home() {
         />
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4">
           <div className="text-center text-white mix-blend-difference">
-            <p className="label mb-4 md:mb-6">Crafted with care</p>
+            <p className="label mb-4 md:mb-6">
+              Crafted with care · <Ta>அன்போட செஞ்சது</Ta>
+            </p>
             <h2 className="hx-title">Every detail</h2>
+            <Ta as="p" className="mt-3 md:mt-5 text-2xl sm:text-3xl md:text-5xl font-light">
+              ஒவ்வொரு விவரமும் வேற லெவல்
+            </Ta>
           </div>
         </div>
       </section>
@@ -787,7 +906,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-10 md:mb-20">
               <Reveal>
                 <p className="label" style={{ color: "var(--fg-muted)" }}>
-                  [ 04 ] Latest Events
+                  [ 04 ] Latest Events · <Ta>சமீபத்திய நிகழ்ச்சிகள்</Ta>
                 </p>
               </Reveal>
               <Reveal delay={0.2}>
@@ -796,7 +915,7 @@ export default function Home() {
                   className="link-underline text-sm font-medium"
                   style={{ color: "var(--fg)" }}
                 >
-                  View all →
+                  View all → <Ta>எல்லாம்</Ta>
                 </Link>
               </Reveal>
             </div>
@@ -851,17 +970,24 @@ export default function Home() {
           <div className="lg:col-span-4">
             <Reveal>
               <p className="label mb-6" style={{ color: "var(--fg-muted)" }}>
-                [ 05 ] Questions
+                [ 05 ] Questions · <Ta>கேள்விகள்</Ta>
               </p>
               <h2 className="hx-heading font-display" style={{ color: "var(--fg)" }}>
                 Good to know.
               </h2>
+              <Ta
+                as="p"
+                className="mt-3 text-xl md:text-2xl"
+                style={{ color: "var(--fg-muted)" }}
+              >
+                தெரிஞ்சுக்கோங்க!
+              </Ta>
               <p className="mt-6 max-w-sm text-base" style={{ color: "var(--fg-muted)" }}>
-                Can't find your answer? Call us on{" "}
+                Can't find your answer? Just call us on{" "}
                 <a href={PHONE_LINK} className="link-underline" style={{ color: "var(--fg)" }}>
                   {PHONE_DISPLAY}
-                </a>
-                .
+                </a>{" "}
+                — <Ta>தயங்காம கூப்பிடுங்க!</Ta>
               </p>
             </Reveal>
           </div>
@@ -896,18 +1022,27 @@ export default function Home() {
         <div className="hx-container relative z-10">
           <Reveal>
             <p className="label mb-6 md:mb-8" style={{ color: "var(--bg)", opacity: 0.6 }}>
-              [ Let's talk ]
+              [ Let's talk · <Ta>பேசலாமா?</Ta> ]
             </p>
           </Reveal>
           <div className="max-w-4xl mx-auto">
             <SplitText
               text="Have a celebration in mind?"
               as="h2"
-              className="hx-heading mb-10 md:mb-12"
+              className="hx-heading mb-4"
               stagger={0.05}
               style={{ color: "var(--bg)" }}
             />
           </div>
+          <Reveal delay={0.3}>
+            <Ta
+              as="p"
+              className="mb-10 md:mb-12 text-2xl sm:text-3xl md:text-4xl font-light"
+              style={{ color: "var(--bg)", opacity: 0.85 }}
+            >
+              உங்க கொண்டாட்டம் ரெடியா? Let's make it mass! 🎉
+            </Ta>
+          </Reveal>
           <Reveal delay={0.4}>
             <div className="hx-btn-row flex flex-col sm:flex-row sm:flex-wrap justify-center items-stretch sm:items-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto">
               <Magnetic>
@@ -916,7 +1051,7 @@ export default function Home() {
                   className="hx-btn bg-[var(--accent)] text-black hover:bg-white"
                   data-cursor="Go"
                 >
-                  Plan Your Event
+                  Plan Your Event · <Ta>பிளான் பண்ணலாம்</Ta>
                 </Link>
               </Magnetic>
               <Magnetic>
