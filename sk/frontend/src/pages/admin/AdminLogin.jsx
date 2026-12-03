@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext";
 
@@ -15,45 +16,71 @@ export default function AdminLogin() {
     setLoading(true);
     try {
       await login(email, password);
-      toast.success("Welcome back!");
+      toast.success("Welcome back, Admin");
       nav("/admin");
-    } catch (err) {
-      console.log("Login error:", err.response?.data || err.message);
-      toast.error(err.response?.data?.msg || "Invalid credentials");
+    } catch {
+      toast.error("Invalid credentials");
     }
     setLoading(false);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-navy px-4">
-      <form onSubmit={submit} className="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-sm">
-        <h1 className="font-display text-3xl text-center text-navy mb-1">S.K Admin</h1>
-        <p className="text-center text-sm opacity-60 mb-6">Secure Login</p>
+    <div className="min-h-screen flex items-center justify-center bg-[var(--fg)] p-4 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-[var(--accent)] opacity-[0.03] blur-[100px] pointer-events-none" />
+      
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
+        className="w-full max-w-md bg-[var(--bg)] p-10 md:p-12 rounded-2xl shadow-2xl relative z-10 border border-[var(--border)]"
+      >
+        <div className="text-center mb-10">
+          <p className="label mb-3">[ Secure Access ]</p>
+          <h1 className="display-md !text-4xl" style={{ color: "var(--fg)" }}>S.K Admin</h1>
+        </div>
 
-        <input
-          className="input mb-3"
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          className="input mb-4"
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-        <button disabled={loading} className="btn-gold w-full">
-          {loading ? "Signing in..." : "Sign In"}
-        </button>
+        <form onSubmit={submit} className="space-y-6">
+          <div>
+            <label className="label block mb-2 !opacity-100">Email</label>
+            <input
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
+              style={{ color: "var(--fg)" }}
+              type="email"
+              placeholder="admin@sk.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="label block mb-2 !opacity-100">Password</label>
+            <input
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
+              style={{ color: "var(--fg)" }}
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+          
+          <button 
+            disabled={loading} 
+            className="w-full mt-4 py-4 rounded-full font-medium text-sm transition-all duration-300 hover:scale-[1.02] disabled:opacity-50"
+            style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}
+          >
+            {loading ? "Authenticating..." : "Sign In →"}
+          </button>
+        </form>
 
-        <p className="text-xs text-center mt-4 opacity-50">
-          Default: admin@sk.com / admin123
-        </p>
-      </form>
+        <div className="mt-8 text-center">
+          <p className="text-xs font-mono opacity-50" style={{ color: "var(--fg)" }}>
+            Default: admin@sk.com / admin123
+          </p>
+        </div>
+      </motion.div>
     </div>
   );
 }

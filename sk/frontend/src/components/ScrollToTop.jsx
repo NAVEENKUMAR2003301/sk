@@ -5,11 +5,10 @@ export default function ScrollToTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    // Force scroll to top instantly when the route changes
     window.scrollTo({
       top: 0,
       left: 0,
-      behavior: "instant", // Use "instant" so it doesn't jitter with Lenis smooth scroll
+      behavior: "instant",
     });
   }, [pathname]);
 

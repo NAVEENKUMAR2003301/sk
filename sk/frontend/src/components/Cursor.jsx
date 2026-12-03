@@ -9,12 +9,10 @@ export default function Cursor() {
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
 
-  // Buttery smooth spring physics for the follower ring
   const springX = useSpring(x, { stiffness: 400, damping: 35, mass: 0.5 });
   const springY = useSpring(y, { stiffness: 400, damping: 35, mass: 0.5 });
 
   useEffect(() => {
-    // Disable custom cursor on touch devices (mobile/tablets)
     if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const move = (e) => {
@@ -24,7 +22,6 @@ export default function Cursor() {
     };
 
     const over = (e) => {
-      // Check if the element or its parents have a data-cursor attribute
       const el = e.target.closest("[data-cursor]");
       if (el) {
         setHovering(true);
@@ -35,7 +32,6 @@ export default function Cursor() {
       }
     };
 
-    // Hide cursor when mouse leaves the window
     const leave = () => setIsVisible(false);
     const enter = () => setIsVisible(true);
 
@@ -52,14 +48,13 @@ export default function Cursor() {
     };
   }, [x, y, isVisible]);
 
-  // Don't render anything on mobile
   if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) {
     return null;
   }
 
   return (
     <>
-      {/* 1. The Inner Dot (Fast, follows exactly) */}
+      {/* Inner Dot */}
       <motion.div
         style={{ x: x, y: y }}
         animate={{
@@ -69,18 +64,16 @@ export default function Cursor() {
         transition={{ type: "spring", stiffness: 800, damping: 40 }}
         className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full z-[9999] pointer-events-none -translate-x-1/2 -translate-y-1/2 mix-blend-difference hidden lg:block"
       >
-        {/* mix-blend-difference automatically inverts this dot's color based on the background */}
         <div className="w-full h-full rounded-full bg-white" />
       </motion.div>
 
-      {/* 2. The Outer Follower Ring (Slow, lagging spring effect) */}
+      {/* Follower Ring */}
       <motion.div
         style={{ x: springX, y: springY }}
         animate={{
           scale: hovering ? 3.5 : 1,
           opacity: isVisible ? 1 : 0,
           borderColor: hovering ? "var(--fg)" : "var(--fg-muted)",
-          backgroundColor: hovering ? "rgba(var(--bg), 0.05)" : "transparent",
         }}
         transition={{ type: "spring", stiffness: 300, damping: 25 }}
         className="fixed top-0 left-0 w-10 h-10 rounded-full border z-[9998] pointer-events-none -translate-x-1/2 -translate-y-1/2 flex items-center justify-center hidden lg:flex mix-blend-difference"
@@ -89,8 +82,7 @@ export default function Cursor() {
           <motion.span
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="text-[7px] uppercase tracking-widest font-mono font-bold"
-            style={{ color: "white" }} // White works best with mix-blend-difference
+            className="text-[7px] uppercase tracking-widest font-mono font-bold text-white"
           >
             {label}
           </motion.span>
