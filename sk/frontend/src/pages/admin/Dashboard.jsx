@@ -40,7 +40,7 @@ export default function Dashboard() {
   if (loading) return <div className="animate-pulse text-[var(--fg)]">Loading dashboard...</div>;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div className="flex justify-between items-end">
         <div>
           <p className="label mb-2">[ Overview ]</p>
@@ -49,49 +49,49 @@ export default function Dashboard() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {cards.map((c, i) => (
           <motion.div
             key={c.label}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="p-6 rounded-2xl border"
+            className="p-4 sm:p-6 rounded-2xl border min-w-0"
             style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
           >
-            <div className="flex justify-between items-start mb-4">
-              <p className="text-sm font-medium" style={{ color: "var(--fg-muted)" }}>{c.label}</p>
-              <div className="w-8 h-8 rounded-full bg-[var(--bg-soft)] flex items-center justify-center">
+            <div className="flex justify-between items-start gap-2 mb-3 sm:mb-4">
+              <p className="text-xs sm:text-sm font-medium" style={{ color: "var(--fg-muted)" }}>{c.label}</p>
+              <div className="w-8 h-8 shrink-0 rounded-full bg-[var(--bg-soft)] flex items-center justify-center">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--fg)" strokeWidth="2"><path d={c.icon}></path></svg>
               </div>
             </div>
-            <p className="font-display text-4xl font-bold" style={{ color: "var(--fg)" }}>{c.value}</p>
+            <p className="font-display text-3xl sm:text-4xl font-bold" style={{ color: "var(--fg)" }}>{c.value}</p>
           </motion.div>
         ))}
       </div>
 
       {/* Recent Enquiries Table */}
       <div className="rounded-2xl border overflow-hidden" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-        <div className="p-6 border-b flex justify-between items-center" style={{ borderColor: "var(--border)" }}>
-          <h2 className="font-display text-xl" style={{ color: "var(--fg)" }}>Recent Enquiries</h2>
+        <div className="p-4 sm:p-6 border-b flex justify-between items-center" style={{ borderColor: "var(--border)" }}>
+          <h2 className="font-display text-lg sm:text-xl" style={{ color: "var(--fg)" }}>Recent Enquiries</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[480px] text-left text-sm">
             <thead className="font-mono uppercase tracking-widest text-xs" style={{ backgroundColor: "var(--bg-soft)", color: "var(--fg-muted)" }}>
               <tr>
-                <th className="px-6 py-4 font-medium">Name</th>
-                <th className="px-6 py-4 font-medium">Phone</th>
-                <th className="px-6 py-4 font-medium">Event</th>
-                <th className="px-6 py-4 font-medium">Status</th>
+                <th className="px-4 sm:px-6 py-4 font-medium">Name</th>
+                <th className="px-4 sm:px-6 py-4 font-medium">Phone</th>
+                <th className="px-4 sm:px-6 py-4 font-medium">Event</th>
+                <th className="px-4 sm:px-6 py-4 font-medium">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "var(--border)" }}>
               {recent.map((r) => (
                 <tr key={r._id} className="hover:bg-[var(--bg-soft)] transition-colors">
-                  <td className="px-6 py-4 font-medium" style={{ color: "var(--fg)" }}>{r.name}</td>
-                  <td className="px-6 py-4" style={{ color: "var(--fg-muted)" }}>{r.phone}</td>
-                  <td className="px-6 py-4" style={{ color: "var(--fg-muted)" }}>{r.eventType}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-4 sm:px-6 py-4 font-medium" style={{ color: "var(--fg)" }}>{r.name}</td>
+                  <td className="px-4 sm:px-6 py-4 whitespace-nowrap" style={{ color: "var(--fg-muted)" }}>{r.phone}</td>
+                  <td className="px-4 sm:px-6 py-4" style={{ color: "var(--fg-muted)" }}>{r.eventType}</td>
+                  <td className="px-4 sm:px-6 py-4">
                     <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                       r.status === 'new' ? 'bg-green-500/10 text-green-500' : 
                       r.status === 'confirmed' ? 'bg-[var(--accent)]/20 text-[var(--accent)]' : 

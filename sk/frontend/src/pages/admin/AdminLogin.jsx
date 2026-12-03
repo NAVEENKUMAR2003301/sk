@@ -25,29 +25,30 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--fg)] p-4 relative overflow-hidden">
+    <div className="min-h-screen min-h-[100svh] flex items-center justify-center bg-[var(--fg)] p-4 sm:p-6 relative overflow-hidden">
       {/* Background decoration */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-[var(--accent)] opacity-[0.03] blur-[100px] pointer-events-none" />
+      <div className="absolute top-[-10%] left-[-10%] w-[60vw] sm:w-[40vw] h-[60vw] sm:h-[40vw] rounded-full bg-[var(--accent)] opacity-[0.03] blur-[100px] pointer-events-none" />
       
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
-        className="w-full max-w-md bg-[var(--bg)] p-10 md:p-12 rounded-2xl shadow-2xl relative z-10 border border-[var(--border)]"
+        className="w-full max-w-md bg-[var(--bg)] p-6 sm:p-10 md:p-12 rounded-2xl shadow-2xl relative z-10 border border-[var(--border)]"
       >
-        <div className="text-center mb-10">
+        <div className="text-center mb-8 sm:mb-10">
           <p className="label mb-3">[ Secure Access ]</p>
-          <h1 className="display-md !text-4xl" style={{ color: "var(--fg)" }}>S.K Admin</h1>
+          <h1 className="display-md !text-3xl sm:!text-4xl" style={{ color: "var(--fg)" }}>S.K Admin</h1>
         </div>
 
         <form onSubmit={submit} className="space-y-6">
           <div>
             <label className="label block mb-2 !opacity-100">Email</label>
             <input
-              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-base sm:text-lg"
               style={{ color: "var(--fg)" }}
               type="email"
               placeholder="admin@sk.com"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -56,10 +57,11 @@ export default function AdminLogin() {
           <div>
             <label className="label block mb-2 !opacity-100">Password</label>
             <input
-              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-base sm:text-lg"
               style={{ color: "var(--fg)" }}
               type="password"
               placeholder="••••••••"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

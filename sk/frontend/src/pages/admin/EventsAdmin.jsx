@@ -39,15 +39,15 @@ export default function EventsAdmin() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div>
         <p className="label mb-2">[ Manage ]</p>
         <h1 className="display-md" style={{ color: "var(--fg)" }}>Events & Portfolio</h1>
       </div>
 
       {/* Add Form */}
-      <form onSubmit={submit} className="p-6 md:p-8 rounded-2xl border space-y-5" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-        <h2 className="font-display text-xl mb-2" style={{ color: "var(--fg)" }}>Upload New Event</h2>
+      <form onSubmit={submit} className="p-4 sm:p-6 md:p-8 rounded-2xl border space-y-5" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+        <h2 className="font-display text-lg sm:text-xl mb-2" style={{ color: "var(--fg)" }}>Upload New Event</h2>
         
         <div className="grid md:grid-cols-2 gap-5">
           <div>
@@ -83,7 +83,7 @@ export default function EventsAdmin() {
 
         <div>
           <label className="label block mb-2 !opacity-100">Images (Multiple)</label>
-          <div className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition hover:bg-[var(--bg-soft)]" style={{ borderColor: "var(--border)" }}>
+          <div className="border-2 border-dashed rounded-xl p-5 sm:p-6 text-center cursor-pointer transition hover:bg-[var(--bg-soft)]" style={{ borderColor: "var(--border)" }}>
             <input type="file" multiple accept="image/*" onChange={(e) => setFiles(e.target.files)} className="hidden" id="file-upload" />
             <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center gap-2">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--fg-muted)" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
@@ -94,28 +94,28 @@ export default function EventsAdmin() {
           </div>
         </div>
 
-        <button disabled={loading} className="px-8 py-3 rounded-full font-medium text-sm transition-all hover:scale-105" style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}>
+        <button disabled={loading} className="w-full sm:w-auto px-8 py-3 rounded-full font-medium text-sm transition-all hover:scale-105 disabled:opacity-50" style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}>
           {loading ? "Uploading..." : "Add Event"}
         </button>
       </form>
 
       {/* List */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
         <AnimatePresence>
           {events.map((e) => (
-            <motion.div key={e._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-2xl border overflow-hidden group" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-              <div className="h-48 overflow-hidden relative">
-                <img src={e.images[0] || "https://via.placeholder.com/400"} alt={e.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <motion.div key={e._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-2xl border overflow-hidden group min-w-0" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+              <div className="h-44 sm:h-48 overflow-hidden relative">
+                <img src={e.images?.[0] || "https://via.placeholder.com/400"} alt={e.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute top-3 left-3 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-md">
                   {e.category}
                 </div>
               </div>
-              <div className="p-5 flex justify-between items-start">
-                <div>
-                  <h3 className="font-display font-semibold text-lg" style={{ color: "var(--fg)" }}>{e.title}</h3>
-                  <p className="text-xs mt-1" style={{ color: "var(--fg-muted)" }}>{e.images.length} images</p>
+              <div className="p-4 sm:p-5 flex justify-between items-start gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display font-semibold text-lg truncate" style={{ color: "var(--fg)" }}>{e.title}</h3>
+                  <p className="text-xs mt-1" style={{ color: "var(--fg-muted)" }}>{e.images?.length || 0} images</p>
                 </div>
-                <button onClick={() => del(e._id)} className="p-2 rounded-full hover:bg-red-500/10 text-red-500 transition-colors" title="Delete">
+                <button onClick={() => del(e._id)} className="p-2.5 rounded-full hover:bg-red-500/10 text-red-500 transition-colors shrink-0" title="Delete" aria-label="Delete event">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
               </div>

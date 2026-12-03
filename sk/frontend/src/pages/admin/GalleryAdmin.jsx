@@ -65,14 +65,14 @@ export default function GalleryAdmin() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       <div>
         <p className="label mb-2">[ Portfolio Control ]</p>
         <h1 className="display-md" style={{ color: "var(--fg)" }}>Manage Work Gallery</h1>
       </div>
 
-      <form onSubmit={submit} className="p-6 md:p-8 rounded-2xl border space-y-5" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-        <h2 className="font-display text-xl mb-2" style={{ color: "var(--fg)" }}>Upload New Gallery Item</h2>
+      <form onSubmit={submit} className="p-4 sm:p-6 md:p-8 rounded-2xl border space-y-5" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+        <h2 className="font-display text-lg sm:text-xl mb-2" style={{ color: "var(--fg)" }}>Upload New Gallery Item</h2>
 
         <div className="grid md:grid-cols-2 gap-5">
           <div>
@@ -105,7 +105,7 @@ export default function GalleryAdmin() {
 
         <div>
           <label className="label block mb-2 !opacity-100">Images (Select Multiple)</label>
-          <div className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition hover:bg-[var(--bg-soft)]" style={{ borderColor: "var(--border)" }}>
+          <div className="border-2 border-dashed rounded-xl p-5 sm:p-6 text-center cursor-pointer transition hover:bg-[var(--bg-soft)]" style={{ borderColor: "var(--border)" }}>
             <input type="file" accept="image/*" multiple onChange={handleFileChange} className="hidden" id="gallery-upload" />
             <label htmlFor="gallery-upload" className="cursor-pointer flex flex-col items-center gap-2">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--fg-muted)" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
@@ -126,16 +126,16 @@ export default function GalleryAdmin() {
           </div>
         )}
 
-        <button disabled={loading} className="px-8 py-3 rounded-full font-medium text-sm transition-all hover:scale-105 disabled:opacity-50" style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}>
+        <button disabled={loading} className="w-full sm:w-auto px-8 py-3 rounded-full font-medium text-sm transition-all hover:scale-105 disabled:opacity-50" style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}>
           {loading ? "Uploading..." : `Upload ${files.length > 0 ? files.length + " Image(s)" : "Images"}`}
         </button>
       </form>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
         <AnimatePresence>
           {images.map((img) => (
-            <motion.div key={img._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-xl border overflow-hidden group" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-              <div className="h-40 overflow-hidden relative">
+            <motion.div key={img._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-xl border overflow-hidden group min-w-0" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
+              <div className="h-32 sm:h-40 overflow-hidden relative">
                 <img src={img.images?.[0]} alt={img.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 {img.images?.length > 1 && (
                   <div className="absolute bottom-2 right-2 px-2 py-1 rounded text-[9px] font-bold bg-black/70 text-white backdrop-blur-md">
@@ -147,14 +147,14 @@ export default function GalleryAdmin() {
                 </div>
               </div>
               <div className="p-3">
-                <div className="flex justify-between items-start mb-1">
+                <div className="flex justify-between items-start mb-1 gap-1">
                   <p className="text-xs font-semibold truncate pr-2" style={{ color: "var(--fg)" }}>{img.title}</p>
-                  <button onClick={() => del(img._id)} className="text-red-500 hover:bg-red-500/10 p-1.5 rounded shrink-0">
+                  <button onClick={() => del(img._id)} aria-label="Delete gallery item" className="text-red-500 hover:bg-red-500/10 p-2 rounded shrink-0">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                   </button>
                 </div>
                 {img.description && <p className="text-[10px] opacity-60 line-clamp-2 mb-1" style={{ color: "var(--fg-muted)" }}>{img.description}</p>}
-                <div className="flex gap-2 text-[9px] font-mono opacity-50" style={{ color: "var(--fg-muted)" }}>
+                <div className="flex flex-wrap gap-x-2 text-[9px] font-mono opacity-50" style={{ color: "var(--fg-muted)" }}>
                   {img.eventDate && <span>{img.eventDate}</span>}
                   {img.location && <span>· {img.location}</span>}
                 </div>
