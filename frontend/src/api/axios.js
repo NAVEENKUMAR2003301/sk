@@ -1,7 +1,12 @@
 import axios from "axios";
 
+const baseURL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const api = axios.create({
-  baseURL: "https://sk-events-fniy.vercel.app/api",
+  baseURL,
+  headers: { "Content-Type": "application/json" },
+  withCredentials: false, // Set true only if using cookies (JWT doesn't need this)
 });
 
 api.interceptors.request.use((config) => {
@@ -9,5 +14,20 @@ api.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
+
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    // Log the real error to console for debugging
+    console.error("API Error:", {
+      url: err.config?.url,
+      method: err.config?.method,
+      status: err.response?.status,
+      data: err.response?.data,
+      message: err.message,
+    });
+    return Promise.reject(err);
+  }
+);
 
 export default api;

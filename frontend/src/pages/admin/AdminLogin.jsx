@@ -18,37 +18,52 @@ export default function AdminLogin() {
       await login(email, password);
       toast.success("Welcome back, Admin");
       nav("/admin");
-    } catch {
-      toast.error("Invalid credentials");
+    } catch (err) {
+      console.error("Login error:", err);
+
+      // 🧠 Distinguish between real credential errors and network errors
+      let message = "Login failed";
+
+      if (err.code === "ERR_NETWORK" || err.message === "Network Error") {
+        message = "Cannot reach server. Please check your connection.";
+      } else if (err.response?.status === 400) {
+        message = err.response?.data?.msg || "Invalid credentials";
+      } else if (err.response?.status === 401) {
+        message = "Session expired. Please log in again.";
+      } else if (err.response?.status >= 500) {
+        message = "Server error. Please try again in a moment.";
+      } else if (err.response?.data?.msg) {
+        message = err.response.data.msg;
+      }
+
+      toast.error(message, { duration: 5000 });
     }
     setLoading(false);
   };
 
   return (
-    <div className="min-h-screen min-h-[100svh] flex items-center justify-center bg-[var(--fg)] p-4 sm:p-6 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-[-10%] left-[-10%] w-[60vw] sm:w-[40vw] h-[60vw] sm:h-[40vw] rounded-full bg-[var(--accent)] opacity-[0.03] blur-[100px] pointer-events-none" />
-      
-      <motion.div 
+    <div className="min-h-screen flex items-center justify-center bg-[var(--fg)] p-4 relative overflow-hidden">
+      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-[var(--accent)] opacity-[0.03] blur-[100px] pointer-events-none" />
+
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
-        className="w-full max-w-md bg-[var(--bg)] p-6 sm:p-10 md:p-12 rounded-2xl shadow-2xl relative z-10 border border-[var(--border)]"
+        className="w-full max-w-md bg-[var(--bg)] p-10 md:p-12 rounded-2xl shadow-2xl relative z-10 border border-[var(--border)]"
       >
-        <div className="text-center mb-8 sm:mb-10">
+        <div className="text-center mb-10">
           <p className="label mb-3">[ Secure Access ]</p>
-          <h1 className="display-md !text-3xl sm:!text-4xl" style={{ color: "var(--fg)" }}>S.K Admin</h1>
+          <h1 className="display-md !text-4xl" style={{ color: "var(--fg)" }}>S.K Admin</h1>
         </div>
 
         <form onSubmit={submit} className="space-y-6">
           <div>
             <label className="label block mb-2 !opacity-100">Email</label>
             <input
-              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-base sm:text-lg"
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
               style={{ color: "var(--fg)" }}
               type="email"
               placeholder="admin@sk.com"
-              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -57,20 +72,18 @@ export default function AdminLogin() {
           <div>
             <label className="label block mb-2 !opacity-100">Password</label>
             <input
-              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-base sm:text-lg"
+              className="w-full bg-transparent border-0 border-b border-[var(--border)] py-3 px-0 focus:outline-none focus:border-[var(--fg)] transition text-lg"
               style={{ color: "var(--fg)" }}
               type="password"
               placeholder="••••••••"
-              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
           </div>
-          
-          
-          <button 
-            disabled={loading} 
+
+          <button
+            disabled={loading}
             className="w-full mt-4 py-4 rounded-full font-medium text-sm transition-all duration-300 hover:scale-[1.02] disabled:opacity-50"
             style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}
           >
