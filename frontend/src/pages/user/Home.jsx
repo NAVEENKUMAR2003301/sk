@@ -513,8 +513,14 @@ export default function Home() {
 
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 1.15]);
-  const heroTextY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 80]);
-  const heroTextOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  // Negative Y: text drifts UP while scrolling, so it can never slide down onto the bottom bar
+  const heroTextY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -60]);
+  const heroTextOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+
+  const scrollToAbout = useCallback(() => {
+    const el = document.getElementById("about");
+    if (el) el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }, [reduceMotion]);
 
   /* ---- API (from first version): events + services + gallery ---- */
   useEffect(() => {
@@ -547,40 +553,83 @@ export default function Home() {
 
   return (
     <div className="hx-page">
-      {/* Page-scoped responsive + Tamil font helpers */}
+      {/* Page-scoped responsive + font + alignment helpers */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Noto+Sans+Tamil:wght@300;400;500;600;700&family=Noto+Serif+Tamil:wght@400;600;700&display=swap');
 
-        /* Prevents stray horizontal scrollbars WITHOUT breaking position:sticky
-           (overflow:clip does not create a scroll container). */
-        .hx-page { overflow-x: clip; max-width: 100%; }
+        /* ---------- Base ---------- */
+        .hx-page {
+          overflow-x: clip;
+          max-width: 100%;
+          /* Latin font first, Tamil font as fallback -> mixed lines share one baseline */
+          font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, sans-serif;
+          text-rendering: optimizeLegibility;
+          -webkit-font-smoothing: antialiased;
+        }
 
+        /* Headings: elegant serif for English, matching serif for Tamil */
+        .hx-page .font-display,
+        .hx-page h1, .hx-page h2, .hx-page h3 {
+          font-family: 'Playfair Display', 'Noto Serif Tamil', serif;
+        }
+
+        /* Balanced line breaks everywhere */
+        .hx-page h1, .hx-page h2, .hx-page h3 { text-wrap: balance; }
+        .hx-page p { text-wrap: pretty; }
+        .hx-page .text-center { text-wrap: balance; }
+
+        /* ---------- Tamil text ---------- */
         .hx-ta {
           font-family: 'Noto Sans Tamil', 'Latha', 'Nirmala UI', system-ui, sans-serif;
-          line-height: 1.5;
-          letter-spacing: 0;
+          line-height: 1.65;            /* Tamil needs more height than Latin */
+          letter-spacing: 0 !important; /* tracking breaks Tamil conjuncts */
+          text-transform: none !important;
+          word-break: normal;
+          overflow-wrap: break-word;
+          font-feature-settings: "kern" 1;
         }
+        /* Inline Tamil sits beside English: shrink slightly so both look same size */
+        span.hx-ta { font-size: 0.94em; vertical-align: baseline; }
+
+        /* Tamil inside headings uses the serif Tamil face */
+        .hx-page h1 .hx-ta, .hx-page h2 .hx-ta, .hx-page h3 .hx-ta {
+          font-family: 'Noto Serif Tamil', 'Noto Sans Tamil', serif;
+        }
+
+        /* ---------- Titles ---------- */
         .hx-title {
-          font-size: clamp(2.5rem, 9vw + 0.5rem, 9rem);
-          line-height: 0.98;
-          letter-spacing: -0.03em;
-          overflow-wrap: anywhere;
+          font-size: clamp(2.5rem, 8.5vw + 0.5rem, 8.5rem);
+          line-height: 1.08;            /* was 0.98: clipped descenders */
+          letter-spacing: -0.02em;
+          overflow-wrap: normal;        /* was "anywhere": split words mid-letter */
+          word-break: normal;
+          padding-bottom: 0.08em;
+        }
+        /* Hero title is also capped by viewport HEIGHT so short/landscape screens
+           never push the buttons down into the bottom bar */
+        .hx-hero-h .hx-title {
+          font-size: clamp(2.25rem, min(8.5vw + 0.5rem, 15svh), 8.5rem);
         }
         .hx-title-md {
-          font-size: clamp(1.5rem, 2.6vw + 0.6rem, 3rem);
-          line-height: 1.2;
-          letter-spacing: -0.015em;
+          font-size: clamp(1.5rem, 2.4vw + 0.6rem, 2.75rem);
+          line-height: 1.3;
+          letter-spacing: -0.01em;
         }
         .hx-heading {
-          font-size: clamp(2rem, 6vw, 5rem);
-          line-height: 1.05;
-          letter-spacing: -0.025em;
+          font-size: clamp(2rem, 5.5vw, 4.5rem);
+          line-height: 1.12;
+          letter-spacing: -0.02em;
         }
         .hx-marquee {
           font-size: clamp(2.5rem, 9vw, 8rem);
-          line-height: 1.2;
+          line-height: 1.3;
           white-space: nowrap;
         }
+
+        /* Small uppercase labels: tracking only on English */
+        .label, .hx-page .font-mono { line-height: 1.6; }
+
+        /* ---------- Layout ---------- */
         .hx-container {
           width: 100%;
           max-width: 1600px;
@@ -588,25 +637,31 @@ export default function Home() {
           padding-inline: clamp(1.25rem, 4vw, 4rem);
         }
         .hx-section { padding-block: clamp(4rem, 9vw, 8rem); }
+
+        /* ---------- Buttons ---------- */
         .hx-btn {
           display: inline-flex; align-items: center; justify-content: center;
-          gap: .5rem; min-height: 48px; padding: .875rem 1.75rem;
-          border-radius: 9999px; font-weight: 500; font-size: .875rem;
+          gap: .5rem; min-height: 52px; padding: .75rem 1.75rem;
+          border-radius: 9999px; font-weight: 500; font-size: .9rem;
+          line-height: 1.4; text-align: center;
           transition: all .5s cubic-bezier(.22,1,.36,1); white-space: nowrap;
         }
         @media (max-width: 480px) {
-          .hx-btn { width: 100%; white-space: normal; text-align: center; }
+          .hx-btn { width: 100%; white-space: normal; }
           .hx-btn-row > * { width: 100%; }
         }
+
         .hx-hero-h { min-height: 100vh; min-height: 100svh; }
         .hx-tap { -webkit-tap-highlight-color: transparent; }
+
         .hx-chip {
           display: inline-flex; align-items: center; gap: .5rem;
-          padding: .4rem .9rem; border-radius: 9999px;
+          padding: .45rem 1rem; border-radius: 9999px;
           border: 1px solid rgba(255,255,255,.25);
           background: rgba(255,255,255,.08); backdrop-filter: blur(6px);
-          font-size: .8rem; color: #fff;
+          font-size: .8rem; line-height: 1.5; color: #fff;
         }
+
         @media (hover: none) { [data-cursor] { cursor: auto; } }
         @media (prefers-reduced-motion: reduce) {
           .hx-marquee-wrap * { animation-play-state: paused !important; }
@@ -623,7 +678,7 @@ export default function Home() {
       >
         <motion.div style={{ scale: heroScale }} className="absolute inset-0 -z-10">
           <video
-            autoPlay
+            autoPlay={!reduceMotion}
             muted
             loop
             playsInline
@@ -639,7 +694,7 @@ export default function Home() {
 
         <motion.div
           style={{ y: heroTextY, opacity: heroTextOpacity }}
-          className="hx-container flex-1 flex flex-col justify-center relative text-white"
+          className="hx-container flex-1 flex flex-col justify-center relative z-10 text-white pb-10 md:pb-14"
         >
           <motion.div
             initial={{ opacity: 0, y: -12 }}
@@ -714,7 +769,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
-            className="hx-btn-row mt-8 md:mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4"
+            className="hx-btn-row relative z-20 mt-8 md:mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4"
           >
             <Magnetic>
               <Link
@@ -737,9 +792,16 @@ export default function Home() {
           </motion.div>
         </motion.div>
 
-        <div className="hx-container relative z-10">
+        <div className="hx-container relative z-0 shrink-0 mt-2">
           <div className="border-t border-white/20 pt-4 flex justify-between items-center gap-3 text-[10px] sm:text-xs font-mono uppercase tracking-widest text-white/60">
-            <span>Scroll ↓</span>
+            <button
+              type="button"
+              onClick={scrollToAbout}
+              aria-label="Scroll to about section"
+              className="hx-tap uppercase tracking-widest hover:text-white transition-colors duration-300"
+            >
+              Scroll ↓
+            </button>
             <span className="hidden sm:inline">Weddings · Catering · Events</span>
             <span>© Sudha House</span>
           </div>
@@ -747,7 +809,7 @@ export default function Home() {
       </section>
 
       {/* ================= INTRO / ABOUT ================= */}
-      <section className="hx-section" style={{ backgroundColor: "var(--bg)" }}>
+      <section id="about" className="hx-section" style={{ backgroundColor: "var(--bg)" }}>
         <div className="hx-container">
           <Reveal>
             <p className="label mb-8 md:mb-12" style={{ color: "var(--fg-muted)" }}>
