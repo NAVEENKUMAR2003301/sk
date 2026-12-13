@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import Logo from "./Logo";
 
+const DEVELOPER_URL = "https://portfolio-hhdd.vercel.app/";
+
 export default function Footer() {
   return (
     <footer
@@ -21,7 +23,7 @@ export default function Footer() {
               Crafting unforgettable celebrations in Trichy & beyond since 1993.
               Weddings, corporate events, and premium catering handled with care.
             </p>
-            
+
             {/* Social Links */}
             <div className="flex gap-3">
               <a href="https://www.instagram.com/skeventstrichy/?hl=en" target="_blank" rel="noreferrer" aria-label="Instagram"
@@ -110,11 +112,27 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div
-          className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-mono uppercase tracking-widest"
+          className="pt-8 flex flex-col md:flex-row md:flex-wrap justify-between items-center gap-3 md:gap-4 text-center md:text-left text-xs font-mono uppercase tracking-widest"
           style={{ color: "var(--fg-muted)" }}
         >
           <p>© {new Date().getFullYear()} S.K Events & Caterers.</p>
           <p>Made in Trichy, India</p>
+
+          {/* Developer credit: lets visitors who need a website or web app reach the developer */}
+          <p className="w-full md:w-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1 normal-case tracking-normal font-sans text-xs">
+            <span>Need a website or web app?</span>
+            <a
+              href={DEVELOPER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Visit the developer's portfolio to build your website or web application (opens in a new tab)"
+              className="inline-flex items-center gap-1 min-h-[44px] md:min-h-0 font-semibold underline underline-offset-4 decoration-1 transition-colors duration-300 hover:text-[var(--accent)]"
+              style={{ color: "var(--fg)" }}
+            >
+              Visit my portfolio
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M7 7h10v10"></path></svg>
+            </a>
+          </p>
         </div>
       </div>
     </footer>
