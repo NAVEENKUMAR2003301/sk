@@ -5,6 +5,7 @@ import {
   useScroll,
   useTransform,
   useSpring,
+  useMotionValue,
   useInView,
   useReducedMotion,
   useMotionValueEvent,
@@ -117,8 +118,10 @@ const FAQS = [
 
 const PHONE_DISPLAY = "94434 12661";
 const PHONE_LINK = "tel:+919443412661";
+const HERO_POSTER = "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1600&q=80";
 const FALLBACK_IMG =
   "https://images.unsplash.com/photo-1519741497674-611481863552?w=1000&q=70";
+const EASE = [0.22, 1, 0.36, 1];
 
 /* ------------------------------------------------------------------ */
 /* HELPERS (API data -> same shape as the static design data)          */
@@ -170,14 +173,13 @@ const normalizeGalleryItem = (g, i) => ({
 /* HOOKS                                                               */
 /* ------------------------------------------------------------------ */
 
-/** Returns true when viewport >= px width. */
-function useMinWidth(px) {
-  const query = `(min-width: ${px}px)`;
-  const get = () =>
+/** Live media-query match. */
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() =>
     typeof window !== "undefined" && window.matchMedia
       ? window.matchMedia(query).matches
-      : true;
-  const [matches, setMatches] = useState(get);
+      : false
+  );
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -190,6 +192,32 @@ function useMinWidth(px) {
   }, [query]);
 
   return matches;
+}
+
+/** Plays the video only while it is on screen (saves mobile battery). */
+function useVideoInView(ref, enabled) {
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    video.muted = true; // required by mobile browsers for autoplay
+
+    if (!enabled) {
+      video.pause();
+      return;
+    }
+
+    const play = () => video.play()?.catch(() => {});
+    if (!("IntersectionObserver" in window)) {
+      play();
+      return;
+    }
+
+    const io = new IntersectionObserver(([entry]) => (entry.isIntersecting ? play() : video.pause()), {
+      threshold: 0.1,
+    });
+    io.observe(video);
+    return () => io.disconnect();
+  }, [ref, enabled]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -220,7 +248,7 @@ function CountUp({ to, suffix = "", duration = 1.8 }) {
     let raf;
     const start = performance.now();
     const tick = (now) => {
-      const p = Math.min((now - start) / (duration * 1000), 1);
+      const p = Math.max(0, Math.min((now - start) / (duration * 1000), 1));
       const eased = 1 - Math.pow(1 - p, 3);
       setVal(Math.round(to * eased));
       if (p < 1) raf = requestAnimationFrame(tick);
@@ -230,7 +258,7 @@ function CountUp({ to, suffix = "", duration = 1.8 }) {
   }, [inView, to, duration, reduce]);
 
   return (
-    <span ref={ref}>
+    <span ref={ref} className="tabular-nums">
       {val.toLocaleString("en-IN")}
       {suffix}
     </span>
@@ -273,35 +301,98 @@ function ServicesLoading() {
   );
 }
 
+/** Thin reading-progress bar at the very top. */
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="fixed inset-x-0 top-0 h-[3px] z-[60] pointer-events-none"
+      style={{ scaleX, transformOrigin: "0% 50%", backgroundColor: "var(--accent, var(--fg))" }}
+    />
+  );
+}
+
+/** 3D tilt on mouse devices. Does nothing on touch or reduced motion. */
+function TiltCard({ children, className = "" }) {
+  const reduce = useReducedMotion();
+  const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const enabled = finePointer && !reduce;
+
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const rotateX = useSpring(rawX, { stiffness: 180, damping: 18 });
+  const rotateY = useSpring(rawY, { stiffness: 180, damping: 18 });
+
+  const onMove = (e) => {
+    if (!enabled) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    rawY.set(((e.clientX - r.left) / r.width - 0.5) * 8);
+    rawX.set(((e.clientY - r.top) / r.height - 0.5) * -8);
+  };
+
+  const onLeave = () => {
+    rawX.set(0);
+    rawY.set(0);
+  };
+
+  return (
+    <motion.div
+      className={className}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      style={enabled ? { rotateX, rotateY, transformPerspective: 900 } : undefined}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Soft light that follows the pointer (also reacts to a finger tap). */
+function SpotlightCard({ children, className = "" }) {
+  const onMove = (e) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    el.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
+
+  return (
+    <div className={`hx-spot ${className}`} onPointerMove={onMove} onPointerDown={onMove}>
+      {children}
+    </div>
+  );
+}
+
 function FaqItem({ item, open, onToggle, index }) {
   return (
     <div className="border-b" style={{ borderColor: "var(--border)" }}>
       <button
         type="button"
+        id={`faq-button-${index}`}
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`faq-panel-${index}`}
-        className="hx-tap w-full flex items-center justify-between gap-6 py-6 md:py-8 text-left"
+        className="hx-tap w-full flex items-center justify-between gap-4 sm:gap-6 py-6 md:py-8 text-left"
       >
-        <span className="block">
+        <span className="block min-w-0">
           <span
-            className="block font-display text-lg sm:text-xl md:text-2xl font-semibold"
+            className="block font-display text-lg sm:text-xl md:text-2xl font-semibold leading-snug"
             style={{ color: "var(--fg)" }}
           >
             {item.q}
           </span>
-          <Ta
-            className="block mt-1.5 text-sm md:text-base"
-            style={{ color: "var(--fg-muted)" }}
-          >
+          <Ta className="block mt-1.5 text-sm md:text-base" style={{ color: "var(--fg-muted)" }}>
             {item.ta}
           </Ta>
         </span>
         <span
-          className="shrink-0 w-9 h-9 md:w-11 md:h-11 rounded-full border flex items-center justify-center text-lg transition-transform duration-500"
+          className="shrink-0 w-10 h-10 md:w-11 md:h-11 rounded-full border flex items-center justify-center text-lg transition-all duration-500"
           style={{
             borderColor: "var(--border)",
-            color: "var(--fg)",
+            color: open ? "var(--bg)" : "var(--fg)",
+            backgroundColor: open ? "var(--fg)" : "transparent",
             transform: open ? "rotate(45deg)" : "rotate(0deg)",
           }}
           aria-hidden="true"
@@ -313,11 +404,13 @@ function FaqItem({ item, open, onToggle, index }) {
         {open && (
           <motion.div
             id={`faq-panel-${index}`}
+            role="region"
+            aria-labelledby={`faq-button-${index}`}
             key="content"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.4, ease: EASE }}
             className="overflow-hidden"
           >
             <p
@@ -335,6 +428,7 @@ function FaqItem({ item, open, onToggle, index }) {
 
 function BackToTop() {
   const [show, setShow] = useState(false);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     const onScroll = () => setShow(window.scrollY > 900);
@@ -352,8 +446,9 @@ function BackToTop() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 12 }}
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed z-40 left-4 sm:left-6 bottom-4 sm:bottom-6 w-11 h-11 md:w-12 md:h-12 rounded-full border backdrop-blur flex items-center justify-center text-base"
+          whileTap={{ scale: 0.92 }}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" })}
+          className="hx-totop fixed z-40 left-4 sm:left-6 w-11 h-11 md:w-12 md:h-12 rounded-full border backdrop-blur flex items-center justify-center text-base"
           style={{
             backgroundColor: "color-mix(in srgb, var(--bg) 80%, transparent)",
             borderColor: "var(--border)",
@@ -362,6 +457,57 @@ function BackToTop() {
         >
           ↑
         </motion.button>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Phone-only sticky "Call / Plan" bar. Hides on the hero and near the footer. */
+function MobileActionBar({ endRef }) {
+  const [pastHero, setPastHero] = useState(false);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.7);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([entry]) => setAtEnd(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [endRef]);
+
+  return (
+    <AnimatePresence>
+      {pastHero && !atEnd && (
+        <motion.nav
+          aria-label="Quick actions"
+          initial={{ y: 90, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 90, opacity: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className="hx-actionbar md:hidden fixed z-40 left-3 flex gap-2 p-1.5 rounded-full border backdrop-blur-md shadow-lg"
+        >
+          <a
+            href={PHONE_LINK}
+            className="hx-press flex-1 min-h-[44px] rounded-full flex items-center justify-center gap-2 text-sm font-semibold border"
+            style={{ color: "var(--fg)", borderColor: "var(--border)" }}
+          >
+            <span aria-hidden="true">📞</span> Call
+          </a>
+          <Link
+            to="/contact"
+            className="hx-press flex-[1.4] min-h-[44px] rounded-full flex items-center justify-center text-sm font-semibold"
+            style={{ backgroundColor: "var(--fg)", color: "var(--bg)" }}
+          >
+            Plan Event
+          </Link>
+        </motion.nav>
       )}
     </AnimatePresence>
   );
@@ -415,7 +561,6 @@ function useStickyFix(ref) {
 function HorizontalTrack({ items, renderItem }) {
   const sectionRef = useRef(null);
   useStickyFix(sectionRef);
-  const reduce = useReducedMotion();
   const count = Math.max(items.length, 1);
   const [active, setActive] = useState(0);
 
@@ -423,8 +568,7 @@ function HorizontalTrack({ items, renderItem }) {
     target: sectionRef,
     offset: ["start start", "end end"],
   });
-  const spring = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35, restDelta: 0.0005 });
-  const progress = reduce ? scrollYProgress : spring;
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.35, restDelta: 0.0005 });
 
   const x = useTransform(progress, [0, 1], ["0%", `-${((count - 1) / count) * 100}%`]);
   const bar = useTransform(progress, [0, 1], [0, 1]);
@@ -448,20 +592,26 @@ function HorizontalTrack({ items, renderItem }) {
       style={{ height: `${count * 100}vh`, backgroundColor: "var(--bg)" }}
       className="relative"
     >
-      <div className="sticky top-0 h-screen w-full overflow-hidden">
+      {/* overflow: clip (not hidden) so keyboard focus can't shift the track */}
+      <div className="sticky top-0 h-screen w-full" style={{ overflow: "clip" }}>
         <motion.div
           style={{ x, width: `${count * 100}%` }}
           className="flex h-full will-change-transform"
         >
           {items.map((item, i) => (
-            <div key={item.id} style={{ width: `${100 / count}%` }} className="h-full shrink-0">
+            <div
+              key={item.id}
+              style={{ width: `${100 / count}%` }}
+              className="h-full shrink-0"
+              onFocus={() => i !== active && goTo(i)}
+            >
               {renderItem(item, i)}
             </div>
           ))}
         </motion.div>
 
         {count > 1 && (
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-4">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-4 whitespace-nowrap">
             <span className="font-mono text-xs tracking-widest" style={{ color: "var(--fg-muted)" }}>
               {pad2(active + 1)} / {pad2(count)}
             </span>
@@ -471,21 +621,25 @@ function HorizontalTrack({ items, renderItem }) {
                 className="absolute inset-0"
               />
             </div>
-            <div className="flex items-center gap-2">
-              {items.map((_, i) => (
+            <div className="flex items-center">
+              {items.map((item, i) => (
                 <button
-                  key={i}
+                  key={item.id}
                   type="button"
                   aria-label={`Go to service ${i + 1}`}
                   aria-current={active === i}
                   onClick={() => goTo(i)}
-                  className="w-2 h-2 rounded-full transition-all duration-300"
-                  style={{
-                    backgroundColor: "var(--fg)",
-                    opacity: active === i ? 1 : 0.25,
-                    transform: active === i ? "scale(1.3)" : "scale(1)",
-                  }}
-                />
+                  className="w-6 h-6 flex items-center justify-center"
+                >
+                  <span
+                    className="block w-2 h-2 rounded-full transition-all duration-300"
+                    style={{
+                      backgroundColor: "var(--fg)",
+                      opacity: active === i ? 1 : 0.25,
+                      transform: active === i ? "scale(1.3)" : "scale(1)",
+                    }}
+                  />
+                </button>
               ))}
             </div>
           </div>
@@ -506,10 +660,19 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
   const [openFaq, setOpenFaq] = useState(0);
+  const [slide, setSlide] = useState(0);
 
   const heroRef = useRef(null);
+  const videoRef = useRef(null);
+  const swipeRef = useRef(null);
+  const endRef = useRef(null);
+
   const reduceMotion = useReducedMotion();
-  const isDesktop = useMinWidth(1024); // horizontal scroll only on lg+
+  const isDesktop = useMediaQuery("(min-width: 1024px)"); // horizontal scroll only on lg+
+  const isPhone = useMediaQuery("(max-width: 639px)"); // swipe gallery below sm
+  const saveData = typeof navigator !== "undefined" && Boolean(navigator.connection?.saveData);
+  const playVideo = !reduceMotion && !saveData;
+  useVideoInView(videoRef, playVideo);
 
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 1.15]);
@@ -525,11 +688,10 @@ export default function Home() {
   /* ---- API (from first version): events + services + gallery ---- */
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      api.get("/events").catch(() => ({ data: [] })),
-      api.get("/services").catch(() => ({ data: [] })),
-      api.get("/gallery").catch(() => ({ data: [] })),
-    ]).then(([evRes, svRes, galRes]) => {
+    // timeout: a slow server must not leave the page stuck on skeletons
+    const load = (url) => api.get(url, { timeout: 8000 }).catch(() => ({ data: [] }));
+
+    Promise.all([load("/events"), load("/services"), load("/gallery")]).then(([evRes, svRes, galRes]) => {
       if (cancelled) return;
       const asArray = (r) => (Array.isArray(r?.data) ? r.data : []);
       setEvents(asArray(evRes).slice(0, 3));
@@ -547,7 +709,24 @@ export default function Home() {
   const gallery = (apiGallery.length ? apiGallery : SHOWCASE).map(normalizeGalleryItem);
 
   const categories = ["All", ...Array.from(new Set(gallery.map((g) => g.category).filter(Boolean)))];
-  const filteredGallery = filter === "All" ? gallery : gallery.filter((g) => g.category === filter);
+  const activeFilter = categories.includes(filter) ? filter : "All";
+  const filteredGallery =
+    activeFilter === "All" ? gallery : gallery.filter((g) => g.category === activeFilter);
+  const visibleGallery = filteredGallery.slice(0, 6);
+
+  const chooseFilter = (c) => {
+    setFilter(c);
+    setSlide(0);
+    swipeRef.current?.scrollTo({ left: 0 });
+  };
+
+  const onSwipe = () => {
+    const el = swipeRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 0) return;
+    setSlide(Math.round((el.scrollLeft / max) * (visibleGallery.length - 1)));
+  };
 
   const toggleFaq = useCallback((i) => setOpenFaq((cur) => (cur === i ? -1 : i)), []);
 
@@ -559,10 +738,12 @@ export default function Home() {
 
         /* ---------- Base ---------- */
         .hx-page {
+          --hx-gutter: clamp(1.25rem, 4vw, 4rem);
           overflow-x: clip;
           max-width: 100%;
           /* Latin font first, Tamil font as fallback -> mixed lines share one baseline */
           font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, sans-serif;
+          word-spacing: normal;
           text-rendering: optimizeLegibility;
           -webkit-font-smoothing: antialiased;
         }
@@ -588,8 +769,9 @@ export default function Home() {
           overflow-wrap: break-word;
           font-feature-settings: "kern" 1;
         }
-        /* Inline Tamil sits beside English: shrink slightly so both look same size */
-        span.hx-ta { font-size: 0.94em; vertical-align: baseline; }
+        /* Inline Tamil sits beside English: shrink slightly so both look same size.
+           :where() has zero specificity, so text-sm / text-lg classes still win. */
+        :where(span.hx-ta) { font-size: 0.94em; vertical-align: baseline; }
 
         /* Tamil inside headings uses the serif Tamil face */
         .hx-page h1 .hx-ta, .hx-page h2 .hx-ta, .hx-page h3 .hx-ta {
@@ -612,12 +794,12 @@ export default function Home() {
         }
         .hx-title-md {
           font-size: clamp(1.5rem, 2.4vw + 0.6rem, 2.75rem);
-          line-height: 1.3;
+          line-height: 1.35;
           letter-spacing: -0.01em;
         }
         .hx-heading {
           font-size: clamp(2rem, 5.5vw, 4.5rem);
-          line-height: 1.12;
+          line-height: 1.15;
           letter-spacing: -0.02em;
         }
         .hx-marquee {
@@ -627,27 +809,53 @@ export default function Home() {
         }
 
         /* Small uppercase labels: tracking only on English */
-        .label, .hx-page .font-mono { line-height: 1.6; }
+        .hx-page .label, .hx-page .font-mono { line-height: 1.6; }
 
         /* ---------- Layout ---------- */
         .hx-container {
           width: 100%;
           max-width: 1600px;
           margin-inline: auto;
-          padding-inline: clamp(1.25rem, 4vw, 4rem);
+          padding-inline: var(--hx-gutter);
         }
         .hx-section { padding-block: clamp(4rem, 9vw, 8rem); }
+        #about { scroll-margin-top: 4rem; }
+
+        /* ---------- Colour ---------- */
+        .hx-accent-text {
+          color: var(--fg);
+          color: color-mix(in srgb, var(--accent, var(--fg)) 65%, var(--fg));
+        }
 
         /* ---------- Buttons ---------- */
         .hx-btn {
+          position: relative; overflow: hidden; isolation: isolate;
           display: inline-flex; align-items: center; justify-content: center;
           gap: .5rem; min-height: 52px; padding: .75rem 1.75rem;
           border-radius: 9999px; font-weight: 500; font-size: .9rem;
-          line-height: 1.4; text-align: center;
+          line-height: 1.5; text-align: center;
           transition: all .5s cubic-bezier(.22,1,.36,1); white-space: nowrap;
         }
+        .hx-btn:active, .hx-press:active { transform: scale(.97); }
+        /* Light sweep across main buttons */
+        .hx-shine::after {
+          content: ""; position: absolute; inset: 0; pointer-events: none;
+          background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%);
+          transform: translateX(-120%);
+          animation: hx-shine 4.5s ease-in-out 2s infinite;
+        }
+        @keyframes hx-shine {
+          0% { transform: translateX(-120%); }
+          25%, 100% { transform: translateX(120%); }
+        }
+        /* Outline button on the inverted (CTA) section */
+        .hx-btn-inverse {
+          border: 1px solid color-mix(in srgb, var(--bg) 40%, transparent);
+          color: var(--bg);
+        }
+        .hx-btn-inverse:hover { background-color: var(--bg); color: var(--fg); }
         @media (max-width: 480px) {
-          .hx-btn { width: 100%; white-space: normal; }
+          .hx-btn { width: 100%; white-space: normal; flex-wrap: wrap; column-gap: .35rem; row-gap: 0; padding-inline: 1.25rem; }
           .hx-btn-row > * { width: 100%; }
         }
 
@@ -662,28 +870,68 @@ export default function Home() {
           font-size: .8rem; line-height: 1.5; color: #fff;
         }
 
+        /* ---------- Spotlight cards ---------- */
+        .hx-spot { position: relative; isolation: isolate; }
+        .hx-spot::before {
+          content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+          background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
+            color-mix(in srgb, var(--accent, var(--fg)) 18%, transparent), transparent 70%);
+          opacity: 0; transition: opacity .35s;
+        }
+        .hx-spot:hover::before, .hx-spot:active::before { opacity: 1; }
+
+        /* ---------- Phone swipe gallery ---------- */
+        @media (max-width: 639px) {
+          .hx-swipe {
+            overflow-x: auto;
+            margin-inline: calc(-1 * var(--hx-gutter));
+            padding-inline: var(--hx-gutter);
+            scroll-padding-inline: var(--hx-gutter);
+            scroll-snap-type: x mandatory;
+            overscroll-behavior-x: contain;
+            scrollbar-width: none;
+          }
+          .hx-swipe::-webkit-scrollbar { display: none; }
+        }
+
+        /* ---------- Floating controls (respect phone safe area) ---------- */
+        .hx-totop { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+        .hx-actionbar {
+          right: 5.5rem; /* leaves room for the WhatsApp button */
+          bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+          background: color-mix(in srgb, var(--bg) 88%, transparent);
+          border-color: var(--border);
+        }
+        @media (max-width: 767px) {
+          .hx-totop { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+        }
+
         @media (hover: none) { [data-cursor] { cursor: auto; } }
         @media (prefers-reduced-motion: reduce) {
           .hx-marquee-wrap * { animation-play-state: paused !important; }
+          .hx-shine::after { animation: none; }
         }
       `}</style>
 
       <div className="noise-overlay" />
+      <ScrollProgress />
       <Navbar />
 
       {/* ================= HERO ================= */}
       <section
         ref={heroRef}
-        className="hx-hero-h relative flex flex-col justify-between pt-28 sm:pt-32 md:pt-36 pb-6 md:pb-8 overflow-hidden"
+        className="hx-hero-h relative isolate flex flex-col justify-between pt-28 sm:pt-32 md:pt-36 pb-6 md:pb-8 overflow-hidden"
       >
         <motion.div style={{ scale: heroScale }} className="absolute inset-0 -z-10">
           <video
-            autoPlay={!reduceMotion}
+            ref={videoRef}
+            autoPlay={playVideo}
             muted
             loop
             playsInline
-            preload="metadata"
-            poster="https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1600&q=80"
+            preload={playVideo ? "metadata" : "none"}
+            poster={HERO_POSTER}
+            aria-hidden="true"
             className="w-full h-full object-cover"
           >
             <source src="/14947123_1920_1080_50fps.mp4" type="video/mp4" />
@@ -723,20 +971,25 @@ export default function Home() {
           </motion.p>
 
           <div className="max-w-[1400px]">
-            <SplitText
-              text="We craft celebrations"
-              as="h1"
-              className="hx-title text-white"
-              delay={0.4}
-              stagger={0.06}
-            />
-            <SplitText
-              text="that people remember"
-              as="h1"
-              className="hx-title text-white italic font-light"
-              delay={0.7}
-              stagger={0.06}
-            />
+            {/* One h1 for SEO; screen readers get the label, animated words are visual only */}
+            <h1 aria-label="We craft celebrations that people remember">
+              <span aria-hidden="true" className="block">
+                <SplitText
+                  text="We craft celebrations"
+                  as="span"
+                  className="hx-title block text-white"
+                  delay={0.4}
+                  stagger={0.06}
+                />
+                <SplitText
+                  text="that people remember"
+                  as="span"
+                  className="hx-title block text-white italic font-light"
+                  delay={0.7}
+                  stagger={0.06}
+                />
+              </span>
+            </h1>
           </div>
 
           <motion.div
@@ -758,11 +1011,11 @@ export default function Home() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.1, duration: 0.8 }}
-            className="mt-5 md:mt-6 max-w-xl text-sm sm:text-base md:text-lg text-white/75 leading-relaxed"
+            className="mt-5 md:mt-6 max-w-xl text-sm sm:text-base md:text-lg text-white/80 leading-relaxed"
           >
             Weddings, catering, corporate and family celebrations — planned and
             delivered end-to-end by Namma Trichy's most trusted event team.
-            Ungal function, engal bodhai!
+            Ungal function, engal poruppu!
           </motion.p>
 
           <motion.div
@@ -774,7 +1027,7 @@ export default function Home() {
             <Magnetic>
               <Link
                 to="/contact"
-                className="hx-btn bg-white text-black hover:bg-[var(--accent)] hover:text-black"
+                className="hx-btn hx-shine bg-white text-black hover:bg-[var(--accent)] hover:text-black"
                 data-cursor="Go"
               >
                 Start Planning · <Ta>ஆரம்பிக்கலாமா?</Ta>
@@ -783,7 +1036,7 @@ export default function Home() {
             <Magnetic>
               <Link
                 to="/gallery"
-                className="hx-btn border border-white/30 text-white hover:bg-white hover:text-black"
+                className="hx-btn border border-white/40 text-white hover:bg-white hover:text-black"
                 data-cursor="See"
               >
                 View Work · <Ta>பாருங்க</Ta>
@@ -793,14 +1046,21 @@ export default function Home() {
         </motion.div>
 
         <div className="hx-container relative z-0 shrink-0 mt-2">
-          <div className="border-t border-white/20 pt-4 flex justify-between items-center gap-3 text-[10px] sm:text-xs font-mono uppercase tracking-widest text-white/60">
+          <div className="border-t border-white/20 pt-4 flex justify-between items-center gap-3 pr-16 sm:pr-20 text-[10px] sm:text-xs font-mono uppercase tracking-widest text-white/70">
             <button
               type="button"
               onClick={scrollToAbout}
               aria-label="Scroll to about section"
-              className="hx-tap uppercase tracking-widest hover:text-white transition-colors duration-300"
+              className="hx-tap uppercase tracking-widest py-2 hover:text-white transition-colors duration-300"
             >
-              Scroll ↓
+              Scroll{" "}
+              <motion.span
+                className="inline-block"
+                animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
+                transition={{ duration: 1.4, repeat: Infinity }}
+              >
+                ↓
+              </motion.span>
             </button>
             <span className="hidden sm:inline">Weddings · Catering · Events</span>
             <span>© Sudha House</span>
@@ -822,7 +1082,7 @@ export default function Home() {
               <SplitText
                 text="Based in Trichy, Tamil Nadu — we are a full-service event and catering company crafting memorable celebrations for over 25 years."
                 as="p"
-                className="hx-title-md leading-snug"
+                className="hx-title-md"
                 stagger={0.02}
                 style={{ color: "var(--fg)" }}
               />
@@ -841,14 +1101,14 @@ export default function Home() {
               <Magnetic>
                 <Link
                   to="/about"
-                  className="group flex items-center justify-center gap-4 px-7 md:px-8 py-3.5 md:py-4 rounded-full border transition-all duration-500 hover:bg-[var(--fg)] hover:text-[var(--bg)] w-full sm:w-auto"
-                  style={{ borderColor: "var(--border)", color: "var(--fg)" }}
+                  className="hx-press group flex items-center justify-center gap-4 px-7 md:px-8 py-3.5 md:py-4 rounded-full border transition-all duration-500 text-[var(--fg)] hover:bg-[var(--fg)] hover:text-[var(--bg)] w-full sm:w-auto"
+                  style={{ borderColor: "var(--border)" }}
                   data-cursor="Read"
                 >
                   <span className="font-medium text-sm">
                     Our Story · <Ta>நம்ம கதை</Ta>
                   </span>
-                  <span className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-soft)] group-hover:bg-[var(--bg)] group-hover:text-[var(--fg)] transition-colors">
+                  <span className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-[var(--bg-soft)] group-hover:bg-[var(--bg)] group-hover:text-[var(--fg)] transition-colors">
                     →
                   </span>
                 </Link>
@@ -856,42 +1116,33 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Stats */}
+          {/* Stats: 1px grid gap draws even dividers on every screen size */}
           <div
-            className="mt-16 md:mt-24 grid grid-cols-2 lg:grid-cols-4 border-t"
-            style={{ borderColor: "var(--border)" }}
+            className="mt-16 md:mt-24 grid grid-cols-2 lg:grid-cols-4 gap-px border-y"
+            style={{ backgroundColor: "var(--border)", borderColor: "var(--border)" }}
           >
             {STATS.map((s, i) => (
-              <Reveal key={s.label} delay={i * 0.08}>
-                <div
-                  className={`py-8 md:py-10 pr-4 ${
-                    i % 2 === 0 ? "border-r lg:border-r" : "lg:border-r"
-                  } ${i < 2 ? "border-b lg:border-b-0" : ""} ${
-                    i === STATS.length - 1 ? "lg:border-r-0" : ""
-                  } ${i % 2 === 1 ? "pl-4 sm:pl-6 lg:pl-8" : i > 0 ? "lg:pl-8" : ""}`}
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <p
-                    className="font-display font-bold leading-none"
-                    style={{ color: "var(--fg)", fontSize: "clamp(2.25rem, 5vw, 4.5rem)" }}
-                  >
-                    <CountUp to={s.value} suffix={s.suffix} />
-                  </p>
-                  <p
-                    className="mt-3 text-[11px] sm:text-xs uppercase tracking-widest font-mono"
-                    style={{ color: "var(--fg-muted)" }}
-                  >
-                    {s.label}
-                  </p>
-                  <Ta
-                    as="p"
-                    className="mt-1 text-sm"
-                    style={{ color: "var(--fg-muted)" }}
-                  >
-                    {s.ta}
-                  </Ta>
-                </div>
-              </Reveal>
+              <div key={s.label} style={{ backgroundColor: "var(--bg)" }}>
+                <Reveal delay={i * 0.08}>
+                  <div className="py-8 md:py-10 px-3 sm:px-6 lg:px-8 text-center lg:text-left">
+                    <p
+                      className="font-display font-bold leading-none"
+                      style={{ color: "var(--fg)", fontSize: "clamp(2.25rem, 5vw, 4.5rem)" }}
+                    >
+                      <CountUp to={s.value} suffix={s.suffix} />
+                    </p>
+                    <p
+                      className="mt-3 text-[11px] sm:text-xs uppercase tracking-widest font-mono"
+                      style={{ color: "var(--fg-muted)" }}
+                    >
+                      {s.label}
+                    </p>
+                    <Ta as="p" className="mt-1 text-sm" style={{ color: "var(--fg-muted)" }}>
+                      {s.ta}
+                    </Ta>
+                  </div>
+                </Reveal>
+              </div>
             ))}
           </div>
         </div>
@@ -900,14 +1151,14 @@ export default function Home() {
       {/* ================= SERVICES ================= */}
       {loading ? (
         <ServicesLoading />
-      ) : isDesktop ? (
+      ) : isDesktop && !reduceMotion ? (
         <HorizontalTrack
           key={services.length /* remount if the count ever changes */}
           items={services}
           renderItem={(s, i) => {
             const num = pad2(i + 1);
             return (
-              <div className="relative w-full h-full flex flex-col justify-center px-12 xl:px-24 pb-16">
+              <div className="relative w-full h-full flex flex-col justify-center px-12 xl:px-24 pt-20 pb-20">
                 <div
                   className="text-[18vw] font-display font-bold leading-none absolute top-10 left-8 xl:left-16 pointer-events-none select-none"
                   style={{ color: "var(--fg)", opacity: 0.04 }}
@@ -917,28 +1168,27 @@ export default function Home() {
                 </div>
 
                 <div className="relative max-w-3xl z-10">
-                  <p className="label mb-6" style={{ color: "var(--fg-muted)" }}>
+                  <p className="label mb-[min(1.5rem,3vh)]" style={{ color: "var(--fg-muted)" }}>
                     Service {num} · <Ta>சேவை {num}</Ta>
                   </p>
-                  <h3 className="hx-heading mb-3" style={{ color: "var(--fg)" }}>
+                  <h3
+                    className="hx-heading mb-3"
+                    style={{ color: "var(--fg)", fontSize: "clamp(2rem, min(5.5vw, 9vh), 4.5rem)" }}
+                  >
                     {s.title}
                   </h3>
                   {s.ta && (
-                    <Ta
-                      as="p"
-                      className="text-2xl xl:text-3xl mb-8 font-medium"
-                      style={{ color: "var(--accent, var(--fg))" }}
-                    >
+                    <Ta as="p" className="hx-accent-text text-2xl xl:text-3xl mb-[min(2rem,3vh)] font-medium">
                       {s.ta}
                     </Ta>
                   )}
                   <p
-                    className="text-xl xl:text-2xl leading-relaxed max-w-xl"
-                    style={{ color: "var(--fg-muted)" }}
+                    className="leading-relaxed max-w-xl"
+                    style={{ color: "var(--fg-muted)", fontSize: "clamp(1rem, 2.8vh, 1.5rem)" }}
                   >
                     {s.desc}
                   </p>
-                  <div className="mt-10">
+                  <div className="mt-[min(2.5rem,4vh)]">
                     <Link
                       to="/services"
                       className="link-underline text-sm font-medium"
@@ -964,55 +1214,50 @@ export default function Home() {
               </p>
             </Reveal>
 
-            <div className="grid sm:grid-cols-2 gap-x-10">
+            <div className="grid sm:grid-cols-2 gap-4 sm:gap-6">
               {services.map((s, i) => (
-                <Reveal key={s.id} delay={i * 0.08}>
-                  <Link
-                    to="/services"
-                    className="hx-tap group relative block py-8 md:py-10 border-t"
-                    style={{ borderColor: "var(--border)" }}
-                  >
-                    <span
-                      className="font-mono text-xs tracking-widest"
-                      style={{ color: "var(--fg-muted)" }}
+                <Reveal key={s.id} delay={i * 0.08} className="h-full">
+                  <SpotlightCard className="h-full">
+                    <Link
+                      to="/services"
+                      className="hx-tap hx-press group flex flex-col h-full p-6 md:p-8 rounded-2xl border transition-transform duration-300"
+                      style={{ borderColor: "var(--border)" }}
                     >
-                      {pad2(i + 1)}
-                    </span>
-                    <h3
-                      className="mt-3 font-display font-semibold"
-                      style={{
-                        color: "var(--fg)",
-                        fontSize: "clamp(1.75rem, 5vw, 2.5rem)",
-                        lineHeight: 1.1,
-                      }}
-                    >
-                      {s.title}
-                    </h3>
-                    {s.ta && (
-                      <Ta
-                        as="p"
-                        className="mt-2 text-lg md:text-xl font-medium"
-                        style={{ color: "var(--fg)", opacity: 0.8 }}
-                      >
-                        {s.ta}
-                      </Ta>
-                    )}
-                    <p
-                      className="mt-4 text-base md:text-lg leading-relaxed max-w-md"
-                      style={{ color: "var(--fg-muted)" }}
-                    >
-                      {s.desc}
-                    </p>
-                    <span
-                      className="mt-6 inline-flex items-center gap-2 text-sm font-medium"
-                      style={{ color: "var(--fg)" }}
-                    >
-                      Explore Service
-                      <span className="transition-transform duration-300 group-active:translate-x-1">
-                        →
+                      <span className="font-mono text-xs tracking-widest" style={{ color: "var(--fg-muted)" }}>
+                        {pad2(i + 1)}
                       </span>
-                    </span>
-                  </Link>
+                      <h3
+                        className="mt-3 font-display font-semibold"
+                        style={{
+                          color: "var(--fg)",
+                          fontSize: "clamp(1.6rem, 5vw, 2.5rem)",
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        {s.title}
+                      </h3>
+                      {s.ta && (
+                        <Ta as="p" className="hx-accent-text mt-2 text-lg md:text-xl font-medium">
+                          {s.ta}
+                        </Ta>
+                      )}
+                      <p
+                        className="mt-4 text-base md:text-lg leading-relaxed max-w-md"
+                        style={{ color: "var(--fg-muted)" }}
+                      >
+                        {s.desc}
+                      </p>
+                      <span
+                        className="mt-auto pt-6 inline-flex items-center gap-2 text-sm font-medium"
+                        style={{ color: "var(--fg)" }}
+                      >
+                        Explore Service
+                        <span className="transition-transform duration-300 group-hover:translate-x-1 group-active:translate-x-1">
+                          →
+                        </span>
+                      </span>
+                    </Link>
+                  </SpotlightCard>
                 </Reveal>
               ))}
             </div>
@@ -1025,7 +1270,7 @@ export default function Home() {
         <div className="hx-container">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 sm:gap-6 mb-8 md:mb-12">
             <Reveal>
-              <p className="label" style={{ color: "var(--bg)", opacity: 0.6 }}>
+              <p className="label" style={{ color: "var(--bg)", opacity: 0.75 }}>
                 [ 02 ] Selected Work · <Ta>எங்க வேலை</Ta>
               </p>
             </Reveal>
@@ -1041,23 +1286,22 @@ export default function Home() {
             </Reveal>
           </div>
 
-          {categories.length > 1 && (
+          {!loading && categories.length > 1 && (
             <div
-              className="flex gap-2 overflow-x-auto pb-2 mb-10 md:mb-16 -mx-5 px-5 sm:mx-0 sm:px-0 sm:flex-wrap"
-              role="tablist"
+              className="flex gap-2 overflow-x-auto pb-2 mb-8 md:mb-16 sm:flex-wrap"
+              role="group"
               aria-label="Filter projects"
               style={{ scrollbarWidth: "none" }}
             >
               {categories.map((c) => {
-                const active = filter === c;
+                const active = activeFilter === c;
                 return (
                   <button
                     key={c}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setFilter(c)}
-                    className="hx-tap shrink-0 px-4 py-2 rounded-full border text-xs font-mono uppercase tracking-widest transition-colors duration-300"
+                    aria-pressed={active}
+                    onClick={() => chooseFilter(c)}
+                    className="hx-tap hx-press shrink-0 min-h-[40px] px-4 py-2 rounded-full border text-xs font-mono uppercase tracking-widest transition-colors duration-300"
                     style={{
                       color: active ? "var(--fg)" : "var(--bg)",
                       backgroundColor: active ? "var(--bg)" : "transparent",
@@ -1078,62 +1322,77 @@ export default function Home() {
               ))}
             </div>
           ) : (
-            <motion.div
-              layout
-              className="grid sm:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-8 lg:gap-12"
-            >
-              <AnimatePresence mode="popLayout">
-                {filteredGallery.length === 0 ? (
-                  <motion.div
-                    key="empty"
-                    layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="col-span-full text-center py-16 opacity-60"
-                    style={{ color: "var(--bg)" }}
-                  >
-                    No projects here yet. <Ta>விரைவில் வருகிறது!</Ta>
-                  </motion.div>
-                ) : (
-                  filteredGallery.slice(0, 6).map((item, i) => (
-                    <motion.div
-                      layout
-                      key={item.id}
-                      initial={{ opacity: 0, y: 30 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
-                      transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                      className={filter === "All" && i % 2 === 1 ? "sm:mt-16 lg:mt-24" : ""}
-                    >
-                      <SafeImage
-                        src={item.img}
-                        alt={item.title}
-                        className="aspect-[4/5] rounded-sm"
-                      />
-                      <div className="mt-5 md:mt-6" style={{ color: "var(--bg)" }}>
-                        <p className="font-display font-semibold text-xl md:text-2xl lg:text-3xl leading-tight">
-                          {item.title}
-                        </p>
-                        {item.ta && (
-                          <Ta as="p" className="mt-1 text-base md:text-lg opacity-80">
-                            {item.ta}
-                          </Ta>
-                        )}
-                        {item.description && (
-                          <p className="mt-2 text-sm opacity-70 line-clamp-2">{item.description}</p>
-                        )}
-                        {item.meta && (
-                          <p className="text-[11px] md:text-xs uppercase tracking-widest mt-2 font-mono opacity-60">
-                            {item.meta}
-                          </p>
-                        )}
-                      </div>
-                    </motion.div>
-                  ))
-                )}
-              </AnimatePresence>
-            </motion.div>
+            <>
+              <div ref={swipeRef} onScroll={onSwipe} className="hx-swipe">
+                <motion.div
+                  layout={!isPhone}
+                  className="flex gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-8 lg:gap-12"
+                >
+                  {/* On phones, remount per filter so old slides never sit in the swipe row */}
+                  <AnimatePresence key={isPhone ? activeFilter : "grid"} mode="popLayout">
+                    {visibleGallery.length === 0 ? (
+                      <motion.div
+                        key="empty"
+                        layout
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="w-full col-span-full text-center py-16 opacity-60"
+                        style={{ color: "var(--bg)" }}
+                      >
+                        No projects here yet. <Ta>விரைவில் வருகிறது!</Ta>
+                      </motion.div>
+                    ) : (
+                      visibleGallery.map((item, i) => (
+                        <motion.div
+                          layout={!isPhone}
+                          key={item.id}
+                          initial={{ opacity: 0, y: 30 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.5, delay: i * 0.06, ease: EASE }}
+                          className={`w-[82%] shrink-0 snap-start sm:w-auto ${
+                            activeFilter === "All" && i % 2 === 1 ? "sm:mt-16 lg:mt-24" : ""
+                          }`}
+                        >
+                          <TiltCard>
+                            <SafeImage src={item.img} alt={item.title} className="aspect-[4/5] rounded-sm" />
+                          </TiltCard>
+                          <div className="mt-5 md:mt-6" style={{ color: "var(--bg)" }}>
+                            <p className="font-display font-semibold text-xl md:text-2xl lg:text-3xl leading-snug">
+                              {item.title}
+                            </p>
+                            {item.ta && (
+                              <Ta as="p" className="mt-1 text-base md:text-lg opacity-80">
+                                {item.ta}
+                              </Ta>
+                            )}
+                            {item.description && (
+                              <p className="mt-2 text-sm opacity-70 line-clamp-2">{item.description}</p>
+                            )}
+                            {item.meta && (
+                              <p className="text-[11px] md:text-xs uppercase tracking-widest mt-2 font-mono opacity-70">
+                                {item.meta}
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      ))
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </div>
+
+              {visibleGallery.length > 1 && (
+                <p
+                  className="sm:hidden mt-6 text-center text-xs font-mono tracking-widest"
+                  style={{ color: "var(--bg)", opacity: 0.75 }}
+                  aria-hidden="true"
+                >
+                  ← SWIPE · {pad2(Math.min(slide, visibleGallery.length - 1) + 1)} / {pad2(visibleGallery.length)} →
+                </p>
+              )}
+            </>
           )}
         </div>
       </section>
@@ -1147,10 +1406,7 @@ export default function Home() {
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h2
-              className="hx-heading max-w-3xl mb-4 font-display"
-              style={{ color: "var(--fg)" }}
-            >
+            <h2 className="hx-heading max-w-3xl mb-4 font-display" style={{ color: "var(--fg)" }}>
               From first call to the final toast.
             </h2>
             <Ta
@@ -1163,41 +1419,30 @@ export default function Home() {
           </Reveal>
 
           <div
-            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px"
-            style={{ backgroundColor: "var(--border)" }}
+            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px border"
+            style={{ backgroundColor: "var(--border)", borderColor: "var(--border)" }}
           >
             {PROCESS.map((p, i) => (
-              <Reveal key={p.n} delay={i * 0.08}>
-                <div
-                  className="h-full p-6 md:p-8 lg:p-10 min-h-[240px] md:min-h-[300px] flex flex-col justify-between"
-                  style={{ backgroundColor: "var(--bg)" }}
-                >
-                  <span className="font-mono text-xs tracking-widest" style={{ color: "var(--fg-muted)" }}>
-                    {p.n}
-                  </span>
-                  <div className="mt-10">
-                    <h3
-                      className="font-display text-2xl md:text-3xl font-semibold"
-                      style={{ color: "var(--fg)" }}
-                    >
-                      {p.title}
-                    </h3>
-                    <Ta
-                      as="p"
-                      className="mt-1 text-lg font-medium"
-                      style={{ color: "var(--fg)", opacity: 0.8 }}
-                    >
-                      {p.ta}
-                    </Ta>
-                    <p
-                      className="mt-3 text-sm md:text-base leading-relaxed"
-                      style={{ color: "var(--fg-muted)" }}
-                    >
-                      {p.desc}
-                    </p>
-                  </div>
-                </div>
-              </Reveal>
+              <div key={p.n} style={{ backgroundColor: "var(--bg)" }}>
+                <Reveal delay={i * 0.08} className="h-full">
+                  <SpotlightCard className="h-full p-6 md:p-8 lg:p-10 sm:min-h-[260px] md:min-h-[300px] flex flex-col justify-between">
+                    <span className="font-mono text-xs tracking-widest" style={{ color: "var(--fg-muted)" }}>
+                      {p.n}
+                    </span>
+                    <div className="mt-8 md:mt-10">
+                      <h3 className="font-display text-2xl md:text-3xl font-semibold" style={{ color: "var(--fg)" }}>
+                        {p.title}
+                      </h3>
+                      <Ta as="p" className="hx-accent-text mt-1 text-lg font-medium">
+                        {p.ta}
+                      </Ta>
+                      <p className="mt-3 text-sm md:text-base leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+                        {p.desc}
+                      </p>
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
+              </div>
             ))}
           </div>
         </div>
@@ -1205,11 +1450,12 @@ export default function Home() {
 
       {/* ================= MARQUEE ================= */}
       <section
-        className="hx-marquee-wrap py-12 md:py-20 border-y overflow-hidden"
+        className="hx-marquee-wrap py-10 md:py-20 border-y overflow-hidden"
         style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+        aria-hidden="true"
       >
         <Marquee className="hx-marquee">
-          <span className="font-display font-bold" style={{ color: "var(--fg)", opacity: 0.1 }}>
+          <span className="font-display font-bold" style={{ color: "var(--fg)", opacity: 0.12 }}>
             Weddings · <Ta>திருமணம்</Ta> · Catering · <Ta>விருந்து</Ta> · Corporate · <Ta>நிகழ்வுகள்</Ta> · Celebrations · <Ta>கொண்டாட்டம்</Ta> ·{" "}
           </span>
         </Marquee>
@@ -1219,15 +1465,18 @@ export default function Home() {
       <section className="relative h-[60vh] sm:h-[70vh] lg:h-screen overflow-hidden">
         <ParallaxVideo
           src="https://cdn.coverr.co/videos/coverr-a-wedding-ceremony-1571/1080p.mp4"
-          poster="https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?w=1600&q=80"
+          poster={HERO_POSTER}
           className="h-full w-full"
         />
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4">
-          <div className="text-center text-white mix-blend-difference">
-            <p className="label mb-4 md:mb-6">
+        {/* Solid dark overlay keeps text readable on any video frame */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-5 bg-black/55">
+          <div className="text-center text-white">
+            <p className="label mb-4 md:mb-6 !text-white/85">
               Crafted with care · <Ta>அன்போட செஞ்சது</Ta>
             </p>
-            <h2 className="hx-title">Every detail</h2>
+            <h2 className="hx-title" style={{ color: "#fff" }}>
+              Every detail
+            </h2>
             <Ta as="p" className="mt-3 md:mt-5 text-2xl sm:text-3xl md:text-5xl font-light">
               ஒவ்வொரு விவரமும் வேற லெவல்
             </Ta>
@@ -1246,11 +1495,7 @@ export default function Home() {
                 </p>
               </Reveal>
               <Reveal delay={0.2}>
-                <Link
-                  to="/gallery"
-                  className="link-underline text-sm font-medium"
-                  style={{ color: "var(--fg)" }}
-                >
+                <Link to="/gallery" className="link-underline text-sm font-medium" style={{ color: "var(--fg)" }}>
                   View all → <Ta>எல்லாம்</Ta>
                 </Link>
               </Reveal>
@@ -1264,27 +1509,25 @@ export default function Home() {
                     </div>
                   ))
                 : events.map((e, i) => (
-                    <Reveal
-                      key={e._id || i}
-                      delay={i * 0.1}
-                      className={i === 2 ? "sm:max-lg:col-span-2" : ""}
-                    >
-                      <SafeImage
-                        src={e.images?.[0] || e.image}
-                        alt={e.title}
-                        className={`rounded-sm ${
-                          i === 2 ? "aspect-[4/5] sm:max-lg:aspect-[16/9]" : "aspect-[4/5]"
-                        }`}
-                      />
+                    <Reveal key={e._id || i} delay={i * 0.1} className={i === 2 ? "sm:max-lg:col-span-2" : ""}>
+                      <TiltCard>
+                        <SafeImage
+                          src={e.images?.[0] || e.image}
+                          alt={e.title}
+                          className={`rounded-sm ${
+                            i === 2 ? "aspect-[4/5] sm:max-lg:aspect-[16/9]" : "aspect-[4/5]"
+                          }`}
+                        />
+                      </TiltCard>
                       <div className="mt-5 md:mt-6">
                         <p
-                          className="font-display text-xl md:text-2xl font-semibold leading-tight"
+                          className="font-display text-xl md:text-2xl font-semibold leading-snug"
                           style={{ color: "var(--fg)" }}
                         >
                           {e.title}
                         </p>
                         <p
-                          className="text-[11px] md:text-xs uppercase tracking-widest mt-2 font-mono opacity-60"
+                          className="text-[11px] md:text-xs uppercase tracking-widest mt-2 font-mono"
                           style={{ color: "var(--fg-muted)" }}
                         >
                           {e.category}
@@ -1311,16 +1554,12 @@ export default function Home() {
               <h2 className="hx-heading font-display" style={{ color: "var(--fg)" }}>
                 Good to know.
               </h2>
-              <Ta
-                as="p"
-                className="mt-3 text-xl md:text-2xl"
-                style={{ color: "var(--fg-muted)" }}
-              >
+              <Ta as="p" className="mt-3 text-xl md:text-2xl" style={{ color: "var(--fg-muted)" }}>
                 தெரிஞ்சுக்கோங்க!
               </Ta>
-              <p className="mt-6 max-w-sm text-base" style={{ color: "var(--fg-muted)" }}>
+              <p className="mt-6 max-w-sm text-base leading-relaxed" style={{ color: "var(--fg-muted)" }}>
                 Can't find your answer? Just call us on{" "}
-                <a href={PHONE_LINK} className="link-underline" style={{ color: "var(--fg)" }}>
+                <a href={PHONE_LINK} className="link-underline whitespace-nowrap" style={{ color: "var(--fg)" }}>
                   {PHONE_DISPLAY}
                 </a>{" "}
                 — <Ta>தயங்காம கூப்பிடுங்க!</Ta>
@@ -1329,13 +1568,7 @@ export default function Home() {
           </div>
           <div className="lg:col-span-8 border-t" style={{ borderColor: "var(--border)" }}>
             {FAQS.map((f, i) => (
-              <FaqItem
-                key={f.q}
-                item={f}
-                index={i}
-                open={openFaq === i}
-                onToggle={() => toggleFaq(i)}
-              />
+              <FaqItem key={f.q} item={f} index={i} open={openFaq === i} onToggle={() => toggleFaq(i)} />
             ))}
           </div>
         </div>
@@ -1357,7 +1590,7 @@ export default function Home() {
 
         <div className="hx-container relative z-10">
           <Reveal>
-            <p className="label mb-6 md:mb-8" style={{ color: "var(--bg)", opacity: 0.6 }}>
+            <p className="label mb-6 md:mb-8" style={{ color: "var(--bg)", opacity: 0.75 }}>
               [ Let's talk · <Ta>பேசலாமா?</Ta> ]
             </p>
           </Reveal>
@@ -1384,17 +1617,14 @@ export default function Home() {
               <Magnetic>
                 <Link
                   to="/contact"
-                  className="hx-btn bg-[var(--accent)] text-black hover:bg-white"
+                  className="hx-btn hx-shine bg-[var(--accent)] text-black hover:bg-[var(--bg)] hover:text-[var(--fg)]"
                   data-cursor="Go"
                 >
                   Plan Your Event · <Ta>பிளான் பண்ணலாம்</Ta>
                 </Link>
               </Magnetic>
               <Magnetic>
-                <a
-                  href={PHONE_LINK}
-                  className="hx-btn border border-white/20 text-white hover:bg-white hover:text-black"
-                >
+                <a href={PHONE_LINK} className="hx-btn hx-btn-inverse">
                   <span aria-hidden="true">📞</span> {PHONE_DISPLAY}
                 </a>
               </Magnetic>
@@ -1404,8 +1634,11 @@ export default function Home() {
       </section>
 
       <BackToTop />
+      <MobileActionBar endRef={endRef} />
       <WhatsAppFloat />
-      <Footer />
+      <div ref={endRef}>
+        <Footer />
+      </div>
     </div>
   );
 }
