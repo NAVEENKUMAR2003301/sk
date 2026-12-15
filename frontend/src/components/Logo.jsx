@@ -13,9 +13,9 @@ export default function Logo({ size = "md", showText = false, link = true }) {
   const content = (
     <div className="flex items-center gap-3 group">
       {/* White background wrapper keeps the logo visible in Dark Mode & over video */}
-      <div className="bg-white p-1.5 md:p-2 rounded-lg shadow-sm transition-transform duration-300 group-hover:scale-105">
+      <div className="p-1.5 md:p-2 rounded-lg shadow-sm transition-transform duration-300 group-hover:scale-105">
         <img
-          src="/logo.jpeg" 
+          src="/logo.png" 
           alt="S.K Events & Caterers"
           className={`${h} w-auto object-contain`}
           // Fallback in case image fails to load
