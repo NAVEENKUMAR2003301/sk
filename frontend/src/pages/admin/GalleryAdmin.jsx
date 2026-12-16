@@ -120,7 +120,7 @@ export default function GalleryAdmin() {
           <div className="flex flex-wrap gap-3">
             {files.map((f, i) => (
               <div key={i} className="w-16 h-16 rounded-md overflow-hidden border" style={{ borderColor: "var(--border)" }}>
-                <img src={URL.createObjectURL(f)} alt="preview" className="w-full h-full object-cover" />
+                <img src={URL.createObjectURL(f)} alt="preview" className="w-full h-full object-contain" />
               </div>
             ))}
           </div>
@@ -135,8 +135,8 @@ export default function GalleryAdmin() {
         <AnimatePresence>
           {images.map((img) => (
             <motion.div key={img._id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-xl border overflow-hidden group min-w-0" style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}>
-              <div className="h-32 sm:h-40 overflow-hidden relative">
-                <img src={img.images?.[0]} alt={img.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              <div className="h-32 sm:h-40 overflow-hidden relative" style={{ backgroundColor: "var(--bg-soft)" }}>
+                <img src={img.images?.[0]} alt={img.title} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
                 {img.images?.length > 1 && (
                   <div className="absolute bottom-2 right-2 px-2 py-1 rounded text-[9px] font-bold bg-black/70 text-white backdrop-blur-md">
                     {img.images.length} Images

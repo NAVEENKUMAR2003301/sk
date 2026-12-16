@@ -319,7 +319,7 @@ function GalleryCard({ item, index, onStep, onOpen }) {
     <div className="group relative">
       <TiltCard>
         <div className="aspect-[4/5] rounded-2xl overflow-hidden relative" style={{ touchAction: "pan-y" }} {...handlers}>
-          <ZoomImage src={item.images[index]} alt={item.title} className="w-full h-full" />
+          <ZoomImage src={item.images[index]} alt={item.title} fit="contain" className="w-full h-full" />
 
           {/* Full-size button: works with tap, click and keyboard */}
           <button type="button" onClick={open} aria-label={`Open ${item.title}`} className="hx-tap absolute inset-0 z-10 cursor-pointer" />
@@ -491,7 +491,7 @@ function Lightbox({ item, index, onIndex, onClose }) {
                   index === i ? "border-[var(--accent)]" : "border-transparent opacity-50 hover:opacity-100"
                 }`}
               >
-                <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <img src={src} alt="" loading="lazy" className="w-full h-full object-contain" style={{ backgroundColor: "rgba(255,255,255,0.08)" }} />
               </button>
             ))}
           </div>

@@ -15,6 +15,9 @@ const storage = new CloudinaryStorage({
   params: {
     folder: "sk-events",
     allowed_formats: ["jpg", "jpeg", "png", "webp"],
+    // Keep the WHOLE picture: only shrink very large photos (crop:"limit" never crops,
+    // never enlarges, keeps the original aspect ratio) and let Cloudinary tune quality.
+    transformation: [{ width: 2400, height: 2400, crop: "limit", quality: "auto" }],
   },
 });
 
