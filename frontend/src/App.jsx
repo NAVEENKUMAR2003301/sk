@@ -8,6 +8,7 @@ import ScrollToTop from "./components/ScrollToTop";
 
 import Home from "./pages/user/Home";
 import About from "./pages/user/About";
+import Team from "./pages/user/Team";
 import Services from "./pages/user/Services";
 import Gallery from "./pages/user/Gallery";
 import Contact from "./pages/user/Contact";
@@ -20,6 +21,7 @@ import GalleryAdmin from "./pages/admin/GalleryAdmin";
 import ServicesAdmin from "./pages/admin/ServicesAdmin";
 import EnquiriesAdmin from "./pages/admin/EnquiriesAdmin";
 import TestimonialsAdmin from "./pages/admin/TestimonialsAdmin";
+import TeamAdmin from "./pages/admin/TeamAdmin";
 
 const Protected = ({ children }) => {
   const { token } = useAuth();
@@ -44,6 +46,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/about" element={<About />} />
+                <Route path="/about/team" element={<Team />} />
                 <Route path="/services" element={<Services />} />
                 <Route path="/gallery" element={<Gallery />} />
                 <Route path="/contact" element={<Contact />} />
@@ -63,6 +66,7 @@ export default function App() {
                   <Route path="services" element={<ServicesAdmin />} />
                   <Route path="enquiries" element={<EnquiriesAdmin />} />
                   <Route path="testimonials" element={<TestimonialsAdmin />} />
+                  <Route path="team" element={<TeamAdmin />} />
                 </Route>
               </Routes>
             </div>
