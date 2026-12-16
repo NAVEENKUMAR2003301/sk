@@ -8,6 +8,7 @@ import enquiryRoutes from "./routes/enquiries.js";
 import testimonialRoutes from "./routes/testimonials.js";
 import galleryRoutes from "./routes/gallery.js";
 import serviceRoutes from "./routes/services.js";
+import teamRoutes from "./routes/team.js";
 
 dotenv.config();
 const app = express();
@@ -66,6 +67,20 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "10mb" }));
 
 // ============================================================
+// DB CONNECTION — awaited per request (needed on Vercel serverless;
+// an un-awaited connect that fails crashes the function with a 500)
+// ============================================================
+app.use(async (req, res, next) => {
+  if (req.method === "OPTIONS") return next();
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ msg: "Database connection failed: " + err.message });
+  }
+});
+
+// ============================================================
 // ROUTES
 // ============================================================
 app.use("/api/auth", authRoutes);
@@ -74,6 +89,7 @@ app.use("/api/enquiries", enquiryRoutes);
 app.use("/api/testimonials", testimonialRoutes);
 app.use("/api/gallery", galleryRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/team", teamRoutes);
 
 app.get("/", (req, res) => res.json({ msg: "S.K Events API running ✅" }));
 
@@ -83,8 +99,6 @@ app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 // START SERVER (local dev only — Vercel uses the export)
 // ============================================================
 const PORT = process.env.PORT || 5000;
-
-connectDB();
 
 if (process.env.NODE_ENV !== "production") {
   app.listen(PORT, () => console.log(`✅ Server on http://localhost:${PORT}`));
