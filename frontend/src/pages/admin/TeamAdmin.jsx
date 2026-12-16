@@ -20,6 +20,30 @@ const ROLES = [
   { value: "member", label: "Team Member" },
 ];
 
+/* Shrink big phone photos before upload (Vercel rejects bodies > 4.5MB and slow uploads drop) */
+const compressImage = (file, maxSide = 1200, quality = 0.82) =>
+  new Promise((resolve) => {
+    if (!file.type.startsWith("image/") || file.size < 400 * 1024) return resolve(file);
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(
+        (blob) =>
+          resolve(blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file),
+        "image/jpeg",
+        quality
+      );
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+
 const inputCls = "w-full bg-transparent border rounded-xl px-4 py-3 focus:outline-none focus:border-[var(--accent)] transition";
 const inputStyle = { borderColor: "var(--border)", color: "var(--fg)" };
 
@@ -81,21 +105,29 @@ export default function TeamAdmin() {
 
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => fd.append(k, v));
-    if (file) fd.append("photo", file);
+    if (file) fd.append("photo", await compressImage(file));
 
-    const cfg = { headers: { "Content-Type": "multipart/form-data" } };
+    const cfg = { headers: { "Content-Type": "multipart/form-data" }, timeout: 60000 };
+    const send = () =>
+      editingId ? api.put(`/team/${editingId}`, fd, cfg) : api.post("/team", fd, cfg);
+
     try {
-      if (editingId) {
-        await api.put(`/team/${editingId}`, fd, cfg);
-        toast.success("Member updated");
-      } else {
-        await api.post("/team", fd, cfg);
-        toast.success("Member added");
+      try {
+        await send();
+      } catch (err) {
+        // connection dropped (e.g. ERR_NETWORK_CHANGED) before any response: retry once
+        if (err.response) throw err;
+        await new Promise((r) => setTimeout(r, 1500));
+        await send();
       }
+      toast.success(editingId ? "Member updated" : "Member added");
       reset();
       load();
     } catch (err) {
-      toast.error(err.response?.data?.msg || "Failed");
+      toast.error(
+        err.response?.data?.msg ||
+          (err.response ? `Failed (${err.response.status})` : "Network problem - check your internet and try again")
+      );
     }
     setLoading(false);
   };
