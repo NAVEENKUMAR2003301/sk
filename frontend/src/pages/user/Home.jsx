@@ -266,7 +266,8 @@ function CountUp({ to, suffix = "", duration = 1.8 }) {
 }
 
 function SafeImage({ src, alt, className }) {
-  return <ZoomImage src={src || FALLBACK_IMG} alt={alt} className={className} />;
+  // fit="contain": show the WHOLE uploaded picture (never cropped), blurred copy fills the spare space
+  return <ZoomImage src={src || FALLBACK_IMG} alt={alt} fit="contain" className={className} />;
 }
 
 function SkeletonCard() {
