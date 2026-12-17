@@ -13,7 +13,7 @@ export default function Dashboard() {
         const [e, q, t] = await Promise.all([
           api.get("/events"),
           api.get("/enquiries"),
-          api.get("/testimonials"),
+          api.get("/testimonials/all"),
         ]);
         setStats({
           events: e.data.length,

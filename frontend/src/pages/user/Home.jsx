@@ -21,6 +21,7 @@ import Magnetic from "../../components/Magnetic";
 import Marquee from "../../components/Marquee";
 import ParallaxVideo from "../../components/ParallaxVideo";
 import WhatsAppFloat from "../../components/WhatsAppFloat";
+import TestimonialsSection from "../../components/TestimonialsSection";
 import api from "../../api/axios";
 
 /* ------------------------------------------------------------------ */
@@ -1540,6 +1541,9 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* ================= REVIEWS (4★ and 5★ only) ================= */}
+      <TestimonialsSection />
 
       {/* ================= FAQ ================= */}
       <section
