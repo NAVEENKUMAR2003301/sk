@@ -22,6 +22,7 @@ import ServicesAdmin from "./pages/admin/ServicesAdmin";
 import EnquiriesAdmin from "./pages/admin/EnquiriesAdmin";
 import TestimonialsAdmin from "./pages/admin/TestimonialsAdmin";
 import TeamAdmin from "./pages/admin/TeamAdmin";
+import MahalsAdmin from "./pages/admin/MahalsAdmin";
 
 const Protected = ({ children }) => {
   const { token } = useAuth();
@@ -67,6 +68,7 @@ export default function App() {
                   <Route path="enquiries" element={<EnquiriesAdmin />} />
                   <Route path="testimonials" element={<TestimonialsAdmin />} />
                   <Route path="team" element={<TeamAdmin />} />
+                  <Route path="mahals" element={<MahalsAdmin />} />
                 </Route>
               </Routes>
             </div>

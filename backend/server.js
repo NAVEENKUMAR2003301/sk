@@ -9,6 +9,7 @@ import testimonialRoutes from "./routes/testimonials.js";
 import galleryRoutes from "./routes/gallery.js";
 import serviceRoutes from "./routes/services.js";
 import teamRoutes from "./routes/team.js";
+import mahalRoutes from "./routes/mahals.js";
 
 dotenv.config();
 const app = express();
@@ -90,6 +91,7 @@ app.use("/api/testimonials", testimonialRoutes);
 app.use("/api/gallery", galleryRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/team", teamRoutes);
+app.use("/api/mahals", mahalRoutes);
 
 app.get("/", (req, res) => res.json({ msg: "S.K Events API running ✅" }));
 

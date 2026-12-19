@@ -22,6 +22,7 @@ import Marquee from "../../components/Marquee";
 import ParallaxVideo from "../../components/ParallaxVideo";
 import WhatsAppFloat from "../../components/WhatsAppFloat";
 import TestimonialsSection from "../../components/TestimonialsSection";
+import MahalsBadge from "../../components/MahalsBadge";
 import api from "../../api/axios";
 
 /* ------------------------------------------------------------------ */
@@ -946,22 +947,8 @@ export default function Home() {
           style={{ y: heroTextY, opacity: heroTextOpacity }}
           className="hx-container flex-1 flex flex-col justify-center relative z-10 text-white pb-10 md:pb-14"
         >
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.7 }}
-            className="mb-5 md:mb-6 inline-flex items-center gap-3 self-start rounded-full border border-white/25 bg-white/10 backdrop-blur-md pl-2 pr-4 sm:pr-5 py-1.5"
-          >
-            <span
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-[var(--accent)] text-black font-display font-bold text-sm sm:text-base"
-              aria-hidden="true"
-            >
-              S
-            </span>
-            <span className="font-display font-semibold text-base sm:text-lg md:text-xl tracking-wide text-white">
-              Sudha House
-            </span>
-          </motion.div>
+          {/* Hover (desktop) / tap (phone) shows the mahals added in the admin panel */}
+          <MahalsBadge />
 
           <motion.p
             initial={{ opacity: 0 }}
